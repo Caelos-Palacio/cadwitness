@@ -1,6 +1,6 @@
 import unittest
 
-from agentcad.schema import SchemaError, es_valido, exigir, validate
+from cadwitness.schema import SchemaError, es_valido, exigir, validate
 
 
 class TiposTest(unittest.TestCase):

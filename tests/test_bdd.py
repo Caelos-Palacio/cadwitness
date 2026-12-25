@@ -1,7 +1,7 @@
 """Ejecuta los escenarios Gherkin de tests/features/*.feature con el ejecutor propio (cada escenario es un subTest)."""
 import unittest
 from pathlib import Path
-from agentcad import bdd_runner as bd
+from cadwitness import bdd_runner as bd
 AQUI = Path(__file__).resolve().parent
 from tests._marcas import pesada
 

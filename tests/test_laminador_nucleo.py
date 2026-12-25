@@ -1,10 +1,10 @@
-"""Pruebas del NÚCLEO del laminado (agentcad/laminador.py y agentcad/laminador_falso.py): escritor de 3MF por objetos, copia del datadir, perfiles planos, diagnóstico,
+"""Pruebas del NÚCLEO del laminado (cadwitness/laminador.py y cadwitness/laminador_falso.py): escritor de 3MF por objetos, copia del datadir, perfiles planos, diagnóstico,
 laminador FALSO (gcode sintético) y reintento de choques de soporte. Todo es SINTÉTICO y digital: el laminador falso no predice ningún laminado real."""
 import json, os, re, tempfile, unittest, zipfile
 from pathlib import Path
 from unittest import mock
 import numpy as np, trimesh
-from agentcad import laminador as lam
+from cadwitness import laminador as lam
 
 
 def stl_dos_cubos(ruta, sep=30.0):
@@ -16,8 +16,8 @@ def stl_dos_cubos(ruta, sep=30.0):
 class Base(unittest.TestCase):
     def setUp(self):
         self.t = tempfile.TemporaryDirectory(); self.addCleanup(self.t.cleanup); self.r = Path(self.t.name).resolve()
-        env = mock.patch.dict(os.environ, {'AGENTCAD_PROYECTO': str(self.r), 'AGENTCAD_LOCK_HELD': '1', 'AGENTCAD_TRABAJO_DIR': str(self.r / 'trabajo')}); env.start(); self.addCleanup(env.stop)
-        os.environ.pop('AGENTCAD_FALSO_CHOQUE', None)
+        env = mock.patch.dict(os.environ, {'CADWITNESS_PROYECTO': str(self.r), 'CADWITNESS_LOCK_HELD': '1', 'CADWITNESS_TRABAJO_DIR': str(self.r / 'trabajo')}); env.start(); self.addCleanup(env.stop)
+        os.environ.pop('CADWITNESS_FALSO_CHOQUE', None)
 
 
 class Escritor3mf(Base):
@@ -147,7 +147,7 @@ class LaminarConFalso(Base):
 
     def test_manifiesto_con_unidades_y_hashes(self):
         r = self.correr(); m = json.loads(Path(r['manifiesto']).read_text())
-        self.assertEqual(m['esquema'], 'agentcad.laminado/1'); self.assertEqual(m['nivel_validacion'], 'digital'); self.assertTrue(m['simulado'])
+        self.assertEqual(m['esquema'], 'cadwitness.laminado/1'); self.assertEqual(m['nivel_validacion'], 'digital'); self.assertTrue(m['simulado'])
         self.assertEqual(m['unidades'], {'tiempo_min': 'min', 'filamento_g': 'g', 'cama_x_mm': 'mm', 'cama_y_mm': 'mm', 'z_max_mm': 'mm', 'holgura_min_mm': 'mm'})
         for k in ('placa', '3mf', 'gcode'): self.assertRegex(m['sha256'][k], r'^[0-9a-f]{64}$')
         self.assertEqual(m['resumen']['capas'], r['capas']); self.assertEqual(m['intentos'][0]['rc'], 0); self.assertIn('aviso', m)
@@ -169,19 +169,19 @@ class LaminarConFalso(Base):
         with self.assertRaisesRegex(ValueError, 'cama'): self.correr(perfil=perfil_falso(cama_x_mm=40.0, cama_y_mm=40.0))
 
     def test_choque_de_soportes_reintenta_con_organic_y_angulo_5(self):
-        with mock.patch.dict(os.environ, {'AGENTCAD_FALSO_CHOQUE': '1'}):
+        with mock.patch.dict(os.environ, {'CADWITNESS_FALSO_CHOQUE': '1'}):
             r = self.correr(ajustes={'*': {'enable_support': 1, 'support_type': 'tree(auto)'}})
         self.assertTrue(r['ok'], r['diagnostico']); self.assertEqual(r['intentos'], 2); self.assertIn('choque_de_soportes', r['diagnostico']); self.assertIn('organic', r['diagnostico'])
         m = json.loads(Path(r['manifiesto']).read_text()); self.assertEqual(m['intentos'][0]['causa'], 'choque_de_soportes'); self.assertEqual(m['intentos'][0]['rc'], 155)
         self.assertEqual(m['intentos'][1]['rc'], 0); self.assertEqual(m['intentos'][1]['ajustes_proceso']['support_style'], 'organic'); self.assertEqual(m['intentos'][1]['ajustes_proceso']['tree_support_branch_angle'], '5')
 
     def test_choque_sin_remedio_informa_sin_inventar_gcode(self):
-        with mock.patch.dict(os.environ, {'AGENTCAD_FALSO_CHOQUE': 'siempre'}):
+        with mock.patch.dict(os.environ, {'CADWITNESS_FALSO_CHOQUE': 'siempre'}):
             r = self.correr(ajustes={'*': {'enable_support': 1}})
         self.assertFalse(r['ok']); self.assertEqual(r['gcode'], ''); self.assertEqual(r['intentos'], 2); self.assertIn('choque_de_soportes', r['diagnostico'])
 
     def test_sin_reintentos_declarados_no_reintenta(self):
-        with mock.patch.dict(os.environ, {'AGENTCAD_FALSO_CHOQUE': '1'}):
+        with mock.patch.dict(os.environ, {'CADWITNESS_FALSO_CHOQUE': '1'}):
             r = self.correr(ajustes={'*': {'enable_support': 1}}, perfil=perfil_falso(reintentos_soporte=[]))
         self.assertFalse(r['ok']); self.assertEqual(r['intentos'], 1)
 
@@ -218,7 +218,7 @@ class Huella(Base):
         self.assertNotEqual(base, lam.huella(self.r, self.r / 'p.stl', {}, perfil_falso(), simulado=False))
 
     def test_cache_valida_pide_que_exista_el_gcode(self):
-        from agentcad.bloques import laminar
+        from cadwitness.bloques import laminar
         g = self.r / 'a.gcode'; g.write_text('x')
         self.assertTrue(laminar.cache_valida(dict(ok=True, gcode='a.gcode'), dict(raiz=str(self.r)))); g.unlink()
         self.assertFalse(laminar.cache_valida(dict(ok=True, gcode='a.gcode'), dict(raiz=str(self.r))))
@@ -230,7 +230,7 @@ class LaminadorFalsoCli(Base):
         import subprocess, sys
         stl_dos_cubos(self.r / 'p.stl'); out = self.r / 'o'; out.mkdir()
         env = dict(os.environ, PYTHONPATH=str(Path(lam.__file__).resolve().parent.parent))
-        c = [sys.executable, '-m', 'agentcad.laminador_falso']
+        c = [sys.executable, '-m', 'cadwitness.laminador_falso']
         r = subprocess.run(c + ['--datadir', str(self.r), '--export-3mf', 't.3mf', '--outputdir', str(out), str(self.r / 'p.stl')], capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 0, r.stderr); self.assertIn('Metadata/project_settings.config', zipfile.ZipFile(out / 't.3mf').namelist())
         o = lam.objetos_de_stl(self.r / 'p.stl', True, 'pieza'); lam.escribir_3mf(self.r / 'p.3mf', o, (0.0, 0.0), zipfile.ZipFile(out / 't.3mf').read('Metadata/project_settings.config'))
@@ -238,7 +238,7 @@ class LaminadorFalsoCli(Base):
         self.assertEqual(r.returncode, 0, r.stderr); self.assertEqual(len(list(out.glob('*.gcode'))), 1)
     def test_cli_sin_archivo_falla(self):
         import subprocess, sys
-        r = subprocess.run([sys.executable, '-m', 'agentcad.laminador_falso', '--slice', '0', '--outputdir', str(self.r), str(self.r / 'no.3mf')], capture_output=True, text=True,
+        r = subprocess.run([sys.executable, '-m', 'cadwitness.laminador_falso', '--slice', '0', '--outputdir', str(self.r), str(self.r / 'no.3mf')], capture_output=True, text=True,
                            env=dict(os.environ, PYTHONPATH=str(Path(lam.__file__).resolve().parent.parent)))
         self.assertNotEqual(r.returncode, 0)
 

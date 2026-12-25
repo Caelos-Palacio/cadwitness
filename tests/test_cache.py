@@ -2,7 +2,7 @@
 import json, os, shutil, tempfile, unittest
 from pathlib import Path
 from unittest import mock
-from agentcad import bloques, cache, pipeline as pl
+from cadwitness import bloques, cache, pipeline as pl
 from tests import EJEMPLO
 from tests.test_pipeline import Falso, Base, pipe
 
@@ -17,7 +17,7 @@ class Mecanica(Base):
         p = pipe([{'id': 'a', 'bloque': 'fk_det', 'entradas': {'x': x}}]); return pl.Ejecutor(p, {}, corrida, self.raiz, True, **kw).correr()
     def setUp(self):
         super().setUp(); self.f = self.inyectar(falso('fk_det'))
-        self._env = os.environ.pop('AGENTCAD_SIN_CACHE', None); self.addCleanup(lambda: os.environ.__setitem__('AGENTCAD_SIN_CACHE', self._env) if self._env else None)
+        self._env = os.environ.pop('CADWITNESS_SIN_CACHE', None); self.addCleanup(lambda: os.environ.__setitem__('CADWITNESS_SIN_CACHE', self._env) if self._env else None)
     def test_determinista_no_se_repite_con_las_mismas_entradas(self):
         d1 = self.correr('c1'); d2 = self.correr('c2')
         self.assertEqual(len(self.f.llamadas), 1); self.assertEqual(d1['pasos']['a'].get('cache'), 'fallo'); self.assertEqual(d2['pasos']['a'].get('cache'), 'acierto')
@@ -39,7 +39,7 @@ class Mecanica(Base):
     def test_modo_real_y_simulado_no_comparten_entradas(self):
         c = dict(raiz=str(self.raiz), simulado=True); self.assertNotEqual(cache.clave(self.f, {'x': 1}, c), cache.clave(self.f, {'x': 1}, dict(c, simulado=False)))
     def test_sin_cache_por_entorno(self):
-        with mock.patch.dict(os.environ, {'AGENTCAD_SIN_CACHE': '1'}): self.correr('c1'); d = self.correr('c2')
+        with mock.patch.dict(os.environ, {'CADWITNESS_SIN_CACHE': '1'}): self.correr('c1'); d = self.correr('c2')
         self.assertEqual(len(self.f.llamadas), 2); self.assertNotIn('cache', d['pasos']['a'])
     def test_un_fallo_con_excepcion_no_se_cachea(self):
         def mal(e, c): raise RuntimeError('boom')
@@ -65,19 +65,19 @@ class BloquesReales(unittest.TestCase):
     def setUp(self):
         self.t = tempfile.TemporaryDirectory(); self.addCleanup(self.t.cleanup); self.raiz = Path(self.t.name) / 'ej'
         shutil.copytree(EJEMPLO, self.raiz, ignore=shutil.ignore_patterns('registro', 'trabajo', 'build', '__pycache__'))
-        p = mock.patch.dict(os.environ, {'AGENTCAD_PROYECTO': str(self.raiz), 'AGENTCAD_LOCK_HELD': '1'}); p.start(); self.addCleanup(p.stop)
-        os.environ.pop('AGENTCAD_SIN_CACHE', None); self.ctx = dict(raiz=str(self.raiz), simulado=False)
+        p = mock.patch.dict(os.environ, {'CADWITNESS_PROYECTO': str(self.raiz), 'CADWITNESS_LOCK_HELD': '1'}); p.start(); self.addCleanup(p.stop)
+        os.environ.pop('CADWITNESS_SIN_CACHE', None); self.ctx = dict(raiz=str(self.raiz), simulado=False)
     def n_cache(self): return len(list((self.raiz / 'build' / 'cache' / 'puerta_pared_min').glob('*.json')))
     def test_acierto_y_invalidacion_por_stl(self):
         a = pl.ejecutar_bloque('puerta_pared_min', dict(pieza='placa_soporte'), self.ctx); self.assertEqual(self.n_cache(), 1)
-        with mock.patch('agentcad.printability.check_printability', side_effect=AssertionError('no debía recalcular')):
+        with mock.patch('cadwitness.printability.check_printability', side_effect=AssertionError('no debía recalcular')):
             b = pl.ejecutar_bloque('puerta_pared_min', dict(pieza='placa_soporte'), self.ctx)
         self.assertEqual(a, b)
         shutil.copy(self.raiz / 'stl_base' / 'placa_soporte.stl', self.raiz / 'stl' / 'placa_soporte.stl')      # otro STL: otra clave
         pl.ejecutar_bloque('puerta_pared_min', dict(pieza='placa_soporte'), self.ctx); self.assertEqual(self.n_cache(), 2)
     def test_huella_incluye_el_toml(self):
         b = bloques.cargar()['puerta_pared_min']; k1 = cache.clave(b, dict(pieza='placa_soporte'), self.ctx)
-        t = self.raiz / 'agentcad.toml'; t.write_text(t.read_text() + '\n# cambio\n'); self.assertNotEqual(k1, cache.clave(b, dict(pieza='placa_soporte'), self.ctx))
+        t = self.raiz / 'cadwitness.toml'; t.write_text(t.read_text() + '\n# cambio\n'); self.assertNotEqual(k1, cache.clave(b, dict(pieza='placa_soporte'), self.ctx))
     def test_los_bloques_con_geometria_son_deterministas(self):
         B = bloques.cargar()
         for n in ('puerta_pared_min', 'puerta_imprimibilidad', 'puerta_interferencia', 'puerta_margen_fem'): self.assertTrue(B[n].MANIFIESTO.get('determinista'), n); self.assertTrue(hasattr(B[n], 'huella'), n)

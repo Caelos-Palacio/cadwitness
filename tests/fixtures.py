@@ -3,8 +3,8 @@ import math, os, tempfile
 from pathlib import Path
 import numpy as np, trimesh, manifold3d as M
 
-_TMP = Path(tempfile.mkdtemp(prefix='agentcad-test-'))
-os.environ['AGENTCAD_RAICES_EXTRA'] = str(_TMP) + os.pathsep + os.environ.get('AGENTCAD_RAICES_EXTRA', '')
+_TMP = Path(tempfile.mkdtemp(prefix='cadwitness-test-'))
+os.environ['CADWITNESS_RAICES_EXTRA'] = str(_TMP) + os.pathsep + os.environ.get('CADWITNESS_RAICES_EXTRA', '')
 
 def guardar(mf, nombre):
     me = mf.to_mesh()

@@ -1,6 +1,6 @@
 import unittest, numpy as np, trimesh, manifold3d as M
 from tests import fixtures as fx
-from agentcad import interference, geom
+from cadwitness import interference, geom
 
 class Puro(unittest.TestCase):
     def test_solape_exacto(self):

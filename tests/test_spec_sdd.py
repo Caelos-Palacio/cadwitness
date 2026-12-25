@@ -1,14 +1,14 @@
 import copy, json, os, tempfile, unittest
 from pathlib import Path
-from agentcad import spec as sp, config
+from cadwitness import spec as sp, config
 
 ESQUEMA = Path(config.ROOT / 'spec_schema.json')
 
 def spec_ok():
-    return dict(esquema='agentcad.spec/1', pieza='placa_x', version=1, descripcion='d', prioridades=['seguridad', 'masa'],
-        orientacion_impresion=dict(rot_deg=[0, 0, 0], soporte='no', fuente='agentcad.toml [impresion]'),
+    return dict(esquema='cadwitness.spec/1', pieza='placa_x', version=1, descripcion='d', prioridades=['seguridad', 'masa'],
+        orientacion_impresion=dict(rot_deg=[0, 0, 0], soporte='no', fuente='cadwitness.toml [impresion]'),
         zonas_obligatorias=[dict(id='agujeros', tipo='agujeros_conservados', referencia='linea_base:placa_soporte', tolerancia_mm=0.1)],
-        cargas=[dict(id='mano', descripcion='apoyo de la mano', valor=30.0, unidad='N', fuente='agentcad.toml [estructura.placa_soporte]', supuesto=False)],
+        cargas=[dict(id='mano', descripcion='apoyo de la mano', valor=30.0, unidad='N', fuente='cadwitness.toml [estructura.placa_soporte]', supuesto=False)],
         requisitos=[dict(id='pared', metrica='fabricabilidad.pared_min_mm', op='>=', valor=1.2, unidad='mm', prioridad=1),
                     dict(id='masa', metrica='describe.masa_estimada_g', op='<=', valor=30.0, unidad='g', prioridad=2)])
 
@@ -49,7 +49,7 @@ class Validador(unittest.TestCase):
     def test_prioridad_de_requisito_no_declarada(self):
         self.assertIn('prioridades', self.malo(lambda s: s['requisitos'][0].update(clase_prioridad='inventada')))
     def test_propiedad_extra(self): self.assertIn('inesperada', self.malo(lambda s: s.update(inesperada=1)))
-    def test_esquema_version_desconocido(self): self.assertIn('esquema', self.malo(lambda s: s.update(esquema='agentcad.spec/99')))
+    def test_esquema_version_desconocido(self): self.assertIn('esquema', self.malo(lambda s: s.update(esquema='cadwitness.spec/99')))
     def test_aviso_orientacion_distinta_del_perfil(self):
         s = spec_ok(); s['pieza'] = 'pieza_vertical'; s['orientacion_impresion']['rot_deg'] = [0, 0, 0]       # [impresion.pieza_vertical] dice [-90,0,0]
         r = sp.check_spec_file(s); self.assertTrue(any('impresion' in a for a in r['avisos'])); self.assertTrue(r['valido'])

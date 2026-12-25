@@ -1,6 +1,6 @@
-# Caso de uso: aligerar un brazo robótico impreso en 3D con agentcad
+# Caso de uso: aligerar un brazo robótico impreso en 3D con cadwitness
 
-agentcad se extrajo de un proyecto real: un brazo articulado de 25 piezas impresas en PETG (dos ESP32, servos, garra de tres dedos). Allí un flujo de agentes aligeró piezas, midió masa y margen FEM
+cadwitness se extrajo de un proyecto real: un brazo articulado de 25 piezas impresas en PETG (dos ESP32, servos, garra de tres dedos). Allí un flujo de agentes aligeró piezas, midió masa y margen FEM
 y **rechazó** cambios que empeoraban el diseño. Este documento resume las cifras con sus fuentes (los registros de verificación e impresión de ese proyecto, leídos sin modificar).
 
 > **Todo lo que sigue son resultados digitales** (geometría, FEM voxel, comprobaciones por código). **Falta imprimir, pesar y ensayar**: las masas son estimaciones (área x perímetros + relleno), no pesadas;
@@ -20,8 +20,8 @@ y **rechazó** cambios que empeoraban el diseño. Este documento resume las cifr
 Lecciones que el flujo hizo visibles:
 
 1. **El verificador cazó un nervio de 0,67 mm.** El primer enrejado hexagonal de las bandejas estaba girado 30 grados y dejaba un puente mínimo de 0,67 mm entre vértices. El FEM voxel de 1 mm no podía verlo (el vóxel es mayor que el nervio);
-   la medida de pared a paso fino (`check_printability`, paso <= umbral/5) sí. Se regeneró con nervio uniforme de 1,6 mm. Está en las pruebas de agentcad (`test_nervio_067_marcado`, escenario Gherkin de fabricabilidad).
-2. **Una mejora aparente se descartó por la resolución.** Con vóxel de 1 mm el `yaw_housing` mejoraba de 1,80 a 2,04; a 0,8 mm la mejora es de 1,588 a 1,606. Por eso agentcad avisa del paso grueso y, desde 0.2.0,
+   la medida de pared a paso fino (`check_printability`, paso <= umbral/5) sí. Se regeneró con nervio uniforme de 1,6 mm. Está en las pruebas de cadwitness (`test_nervio_067_marcado`, escenario Gherkin de fabricabilidad).
+2. **Una mejora aparente se descartó por la resolución.** Con vóxel de 1 mm el `yaw_housing` mejoraba de 1,80 a 2,04; a 0,8 mm la mejora es de 1,588 a 1,606. Por eso cadwitness avisa del paso grueso y, desde 0.2.0,
    devuelve el error medido del solver a la resolución usada (ver README, «Verificación numérica del solver»).
 3. **Una pieza se rechazó por el margen, no por la masa.** `turret_c` ahorraba 7,3 g pero el margen bajaba de 2,03 a 1,97: el criterio de integración (la pieza solo entra si pasa las puertas y su margen a igual malla no es peor) la dejó fuera.
 4. **La puerta `puerta_pared_min` se corrigió para comparar con la base.** Un defecto de pared fina que ya existía en la línea base y no empeora pasa con el veredicto `preexistente_no_peor`; una racha vertical de <= 1,5 vóxeles se descarta

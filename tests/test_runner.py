@@ -1,13 +1,13 @@
 """R3: límites de tiempo y memoria por herramienta, y cola con flock."""
 import fcntl, os, subprocess, sys, tempfile, time, unittest
-from agentcad import runner
+from cadwitness import runner
 
-os.environ['AGENTCAD_TEST_TOOLS'] = '1'
+os.environ['CADWITNESS_TEST_TOOLS'] = '1'
 from tests._marcas import pesada
 
 @pesada
 class Limites(unittest.TestCase):
-    def setUp(self): self.lock = tempfile.mktemp(prefix='agentcad-lock-')
+    def setUp(self): self.lock = tempfile.mktemp(prefix='cadwitness-lock-')
     def test_ejecucion_normal(self):
         r = runner.ejecutar('_dormir', {'segundos': 0.1}, timeout_s=20, mem_mb=3000, lock=self.lock)
         self.assertEqual(r['estado'], 'ok')
@@ -31,7 +31,7 @@ class Limites(unittest.TestCase):
 
 @pesada
 class CasosLimite(unittest.TestCase):
-    def setUp(self): self.lock = tempfile.mktemp(prefix='agentcad-lock-')
+    def setUp(self): self.lock = tempfile.mktemp(prefix='cadwitness-lock-')
     def test_vigilancia_externa_mata_lo_que_ignora_la_alarma(self):
         t = time.time(); r = runner.ejecutar('_ignora_alarma', {}, timeout_s=1, mem_mb=3000, lock=self.lock, espera_lock_s=1)
         self.assertEqual(r['codigo'], 'timeout'); self.assertLess(time.time() - t, 30)
@@ -44,9 +44,9 @@ class CasosLimite(unittest.TestCase):
 @pesada
 class Cola(unittest.TestCase):
     def setUp(self):
-        self.lock = tempfile.mktemp(prefix='agentcad-lock-'); self._held = os.environ.pop('AGENTCAD_LOCK_HELD', None)   # estas pruebas SÍ necesitan que el runner tome el lock
+        self.lock = tempfile.mktemp(prefix='cadwitness-lock-'); self._held = os.environ.pop('CADWITNESS_LOCK_HELD', None)   # estas pruebas SÍ necesitan que el runner tome el lock
     def tearDown(self):
-        if self._held is not None: os.environ['AGENTCAD_LOCK_HELD'] = self._held
+        if self._held is not None: os.environ['CADWITNESS_LOCK_HELD'] = self._held
     def test_espera_del_lock_agotada(self):
         fh = open(self.lock, 'w'); fcntl.flock(fh, fcntl.LOCK_EX)           # otro agente tiene la cola
         try:
@@ -59,7 +59,7 @@ class Cola(unittest.TestCase):
         fcntl.flock(fh, fcntl.LOCK_UN); fh.close(); p.wait()
         self.assertEqual(runner.ejecutar('_dormir', {'segundos': 0.1}, timeout_s=20, mem_mb=3000, lock=self.lock)['estado'], 'ok')
     def test_con_lock_ya_tomado_por_el_llamador_no_hay_interbloqueo(self):
-        fh = open(self.lock, 'w'); fcntl.flock(fh, fcntl.LOCK_EX); os.environ['AGENTCAD_LOCK_HELD'] = '1'
+        fh = open(self.lock, 'w'); fcntl.flock(fh, fcntl.LOCK_EX); os.environ['CADWITNESS_LOCK_HELD'] = '1'
         try: self.assertEqual(runner.ejecutar('_dormir', {'segundos': 0.1}, timeout_s=20, mem_mb=3000, lock=self.lock, espera_lock_s=2)['estado'], 'ok')
-        finally: os.environ.pop('AGENTCAD_LOCK_HELD'); fh.close()
+        finally: os.environ.pop('CADWITNESS_LOCK_HELD'); fh.close()
 if __name__ == '__main__': unittest.main()

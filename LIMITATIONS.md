@@ -1,19 +1,19 @@
 # Known limitations (read before trusting a number)
 
-**Español:** [LIMITACIONES.es.md](LIMITACIONES.es.md) (original). This is the honest list as of version 0.3.0. Nothing agentcad produces is a physical result. Identifiers (`no_validado`, `support_regiones`, ...) are the project's Spanish API names; glosses in parentheses.
+**Español:** [LIMITACIONES.es.md](LIMITACIONES.es.md) (original). This is the honest list as of version 0.3.0. Nothing cadwitness produces is a physical result. Identifiers (`no_validado`, `support_regiones`, ...) are the project's Spanish API names; glosses in parentheses.
 
 ## What a result is and is not
 
 - **Every result is digital.** `nivel_validacion` (validation level) is always `"digital"`. Only a complete, measured test supplied by a person to `record_result` raises it to `"fisico"`. A closed mesh does not prove fit, strength, print tolerances or absence of collisions; physical assembly, calibration and loading are still missing.
-- **No load model has been validated by tests.** `evaluate_structure` returns `status: "no_validado"` (no margin, no deflection) for any part without a declared model. The models you can declare (`placa_apoyada`, a supported plate, in `agentcad.toml`) rest on your assumptions (loads, supports, material, allowable stress); the margin is only as good as those assumptions.
+- **No load model has been validated by tests.** `evaluate_structure` returns `status: "no_validado"` (no margin, no deflection) for any part without a declared model. The models you can declare (`placa_apoyada`, a supported plate, in `cadwitness.toml`) rest on your assumptions (loads, supports, material, allowable stress); the margin is only as good as those assumptions.
 - **Numerically verified, not physically validated.** The voxel FEM solver was checked against analytical solutions (`validacion/` suite, tables in `validacion/TABLAS.md`): cantilever, tension, plate with hole, three-point bending, torsion and supported plate, with a mesh convergence study. The linear hexahedron is **stiffer** than theory on coarse meshes (cantilever -17.2 % at 2 elements per edge, -2.8 % at 8; torsion -15.7 % and -1.3 %) and **underestimates the stress peak** at a hole (-32.5 % at 4 elements per diameter, -6.0 % at 16). That is, it overestimates the margin. These errors belong to those geometries: another part can be worse. No cross-check with a second code (CalculiX proposal in `validacion/README.md`). Physical comparison: none.
 
 ## Known core defects
 
 Resolved in 0.2.0 (see `CHANGELOG.md`): minimum wall as a thin-material volume with severity, overhangs/islands/bridges on the first layer, declared supports with zones, and a coarse-step warning by default. Caveats that remain from those fixes:
 
-1. **Thin material is approximate.** `material_fino.volumen_mm3` is thickness x ridge x layer (flat) plus thin slabs (vertical): an estimate (about +-30 %), not an exact volume, and the severity (<0.5 % point, <5 % localized, >=5 % extensive) is an agentcad convention, not a standard. A value within +-tolerance of the threshold (`en_banda_tolerancia`) yields the verdict `indeterminado`.
-2. **Support zones are boxes you declare** (`support_regiones`, in the part frame; if the orientation rotates the part, the box envelope is used). agentcad checks that what is measured falls inside them, not that the slicer will actually fill the box. Without `support_regiones`, a profile with `support != "no"` remains informative (islands, bridges and overhangs are measured but not enforced).
+1. **Thin material is approximate.** `material_fino.volumen_mm3` is thickness x ridge x layer (flat) plus thin slabs (vertical): an estimate (about +-30 %), not an exact volume, and the severity (<0.5 % point, <5 % localized, >=5 % extensive) is an cadwitness convention, not a standard. A value within +-tolerance of the threshold (`en_banda_tolerancia`) yields the verdict `indeterminado`.
+2. **Support zones are boxes you declare** (`support_regiones`, in the part frame; if the orientation rotates the part, the box envelope is used). cadwitness checks that what is measured falls inside them, not that the slicer will actually fill the box. Without `support_regiones`, a profile with `support != "no"` remains informative (islands, bridges and overhangs are measured but not enforced).
 3. **First layer.** Whole faces and footprints within the first layer height (`layer`, 0.2 mm by default) do not count as overhang/island/bridge: an object floating lower than that is not detected.
 4. **The default recommended step is a heuristic** (a quarter of the smallest edge) until the model declares `recomendado_mm`.
 5. **Cylinders only with axis parallel to x, y or z** (`describe_part`).
@@ -43,7 +43,7 @@ Resolved in 0.2.0 (see `CHANGELOG.md`): minimum wall as a thin-material volume w
 
 - **The real branches of heavy blocks are lightly exercised.** The `build`, `puerta_pared_min`, `puerta_interferencia` and `puerta_imprimibilidad` blocks have contract tests in simulated mode and one real run against the `soporte_simple` example; real flows on large projects have not been tried outside the originating project.
 - `rollback` of a step that is *inside* a loop is not supported (top-level steps only). There is no lock between processes of the same run beyond checking that the pid is alive.
-- Real mode requires `AGENTCAD_PERMITIR_REAL=1` and `--raiz` to be the project root; simulated mode uses synthetic figures (`sim.json`) that predict nothing.
+- Real mode requires `CADWITNESS_PERMITIR_REAL=1` and `--raiz` to be the project root; simulated mode uses synthetic figures (`sim.json`) that predict nothing.
 - POSIX only: the heavy-task queue uses `flock`/`fcntl`; it does not work on native Windows.
 - Blocks are neither versioned nor signed; a hand-edited block changes the behaviour of the pipelines that use it.
 

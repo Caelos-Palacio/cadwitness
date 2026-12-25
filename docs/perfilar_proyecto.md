@@ -1,4 +1,4 @@
-# Perfilar un proyecto nuevo con agentcad
+# Perfilar un proyecto nuevo con cadwitness
 
 Guía corta para saber **dónde se va el tiempo y la memoria** de los pipelines de tu proyecto, medido por código (nunca estimado por un modelo de lenguaje). Todo es digital: los
 tiempos son de **esta máquina**, posiblemente compartida, y no predicen otra. Detalle técnico y sobrecoste medido: [`instrumentacion.md`](instrumentacion.md).
@@ -15,9 +15,9 @@ tiempos son de **esta máquina**, posiblemente compartida, y no predicen otra. D
 | Etapas internas (ensamblado, factorización, voxelización...) | `perfil.etapas` | Bajar de «este paso es lento» a «esta operación es lenta» |
 
 Lo primero es un paso (gratis, siempre que la instrumentación esté activa). Lo segundo, las etapas internas, solo existe donde el código las marca con `instr.etapa(...)`; los
-bloques y herramientas de agentcad ya marcan el FEM (`fem_*`), la voxelización (`voxelizar_*`), la imprimibilidad (`imprimibilidad_*`), la carga de mallas y las booleanas de interferencia.
+bloques y herramientas de cadwitness ya marcan el FEM (`fem_*`), la voxelización (`voxelizar_*`), la imprimibilidad (`imprimibilidad_*`), la carga de mallas y las booleanas de interferencia.
 
-## 2. `agentcad.toml` mínimo
+## 2. `cadwitness.toml` mínimo
 
 No hace falta nada: la instrumentación está **activa por defecto**. Esto es lo único que puedes querer declarar:
 
@@ -28,15 +28,15 @@ memoria = "muestreo"     # muestreo (hilo que lee el RSS cada intervalo) | basic
 intervalo_ms = 50
 ```
 
-Variables de entorno (mandan sobre el toml): `AGENTCAD_INSTR=0|1`, `AGENTCAD_INSTR_MEMORIA`, `AGENTCAD_INSTR_INTERVALO_MS`.
+Variables de entorno (mandan sobre el toml): `CADWITNESS_INSTR=0|1`, `CADWITNESS_INSTR_MEMORIA`, `CADWITNESS_INSTR_INTERVALO_MS`.
 
 ## 3. Pasos con el ejemplo autocontenido
 
 ```bash
 cd ejemplos/soporte_simple
-export AGENTCAD_PERMITIR_REAL=1                   # el ejemplo reconstruye STL con su [build]; sin esto, usa --simulado sobre una copia
-agentcad ejecutar revisar_pieza --params '{"pieza":"placa_soporte"}' --corrida demo --real --primer-plano
-agentcad perfilar revisar_pieza demo              # tabla corta + rutas
+export CADWITNESS_PERMITIR_REAL=1                   # el ejemplo reconstruye STL con su [build]; sin esto, usa --simulado sobre una copia
+cadwitness ejecutar revisar_pieza --params '{"pieza":"placa_soporte"}' --corrida demo --real --primer-plano
+cadwitness perfilar revisar_pieza demo              # tabla corta + rutas
 ```
 
 Salida real de esa ejecución (máquina de desarrollo; tus cifras serán otras):
@@ -60,8 +60,8 @@ md: build/perfiles/revisar_pieza.d1.perfil.md
 Repite con otra corrida y compara:
 
 ```bash
-agentcad ejecutar revisar_pieza --params '{"pieza":"placa_soporte"}' --corrida demo2 --real --primer-plano
-agentcad perfilar revisar_pieza --comparar demo demo2        # también: --comparar revisar_pieza:demo revisar_pieza:demo2
+cadwitness ejecutar revisar_pieza --params '{"pieza":"placa_soporte"}' --corrida demo2 --real --primer-plano
+cadwitness perfilar revisar_pieza --comparar demo demo2        # también: --comparar revisar_pieza:demo revisar_pieza:demo2
 ```
 
 El pipeline `revisar_pieza_perfilado` (mismo flujo + un último paso `perfilar_pipeline` sobre su propia corrida) deja el informe sin que nadie ejecute `perfilar` a mano. El bloque
@@ -84,13 +84,13 @@ devuelve cifras y rutas (`total_s`, `rss_pico_mib`, `cuello_paso`, `cuello_fracc
 1. Mira el cuello de **paso**; si hay etapa interna dominante, ese es el sitio donde optimizar (ejemplo real de este repositorio: en el FEM, la factorización LU; ver `validacion/RENDIMIENTO_LU.md`).
 2. Si un paso cacheable aparece siempre como `fallo`, comprueba si sus entradas cambian a propósito (diario, rutas con la corrida) antes de culpar a la caché.
 3. Si el pico de RSS te acerca al límite de la máquina, mira qué paso lo fija y reduce el tamaño del problema (p. ej. el paso de malla) antes de paralelizar.
-4. Para marcar tus propias etapas en un bloque: `from agentcad import instr` y `with instr.etapa('mi_operacion', n=tamano): ...` (etapas gruesas, de milisegundos o más; nunca dentro de bucles internos).
+4. Para marcar tus propias etapas en un bloque: `from cadwitness import instr` y `with instr.etapa('mi_operacion', n=tamano): ...` (etapas gruesas, de milisegundos o más; nunca dentro de bucles internos).
 
 ## 6. Límites
 
 - Los tiempos son de pared en una máquina que puede estar compartida; el informe no los corrige.
 - En modo simulado (`--simulado`) los tiempos son los de la lógica sobre un modelo sintético: sirven para ensayar el perfilado, no para optimizar.
 - La memoria es RSS del proceso (y el máximo de hijos terminados), no el reparto exacto por estructura de datos; `tracemalloc` solo ve asignaciones de Python/numpy, no el código nativo de scipy.
-- Los hijos de otro intérprete solo aportan etapas si importan `agentcad.instr` con la instrumentación activa; si no, solo se ve su CPU (`cpu_hijos_s`) y su pico máximo.
+- Los hijos de otro intérprete solo aportan etapas si importan `cadwitness.instr` con la instrumentación activa; si no, solo se ve su CPU (`cpu_hijos_s`) y su pico máximo.
 - Un diario anterior a 0.4.0 se perfila solo con el tiempo de pared (`segundos`), y el informe lo avisa.
 - Aún no hay un pipeline `placas_a_gcode` perfilado: depende de bloques de otra línea de trabajo y se hará en una fase posterior.

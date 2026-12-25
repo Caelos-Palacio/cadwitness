@@ -1,7 +1,7 @@
 """Prueba de contrato del bloque puerta_margen_fem + comportamiento sobre config.json de la copia (incumplimiento conocido visible, estados)."""
 import json, unittest
 from tests.bloques import contrato
-from agentcad import pipeline as pl
+from cadwitness import pipeline as pl
 
 class Contrato(contrato.ContratoBloque):
     NOMBRE = 'puerta_margen_fem'

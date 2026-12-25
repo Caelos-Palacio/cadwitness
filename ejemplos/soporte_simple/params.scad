@@ -1,4 +1,4 @@
-// Parámetros de la placa soporte (los lee/edita agentcad con el bloque aplicar_params).
+// Parámetros de la placa soporte (los lee/edita cadwitness con el bloque aplicar_params).
 ancho = 60;
 alto = 40;
 espesor = 3;

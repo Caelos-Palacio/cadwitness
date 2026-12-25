@@ -1,11 +1,11 @@
 """Prueba de contrato del bloque laminar (modo simulado = laminador FALSO) + comportamiento con el laminador falso en modo real + prueba OPCIONAL con el laminador real.
-Todo digital: el laminador falso escribe gcode SINTÉTICO. La clase `Real` solo corre con AGENTCAD_LAMINADOR_REAL=<ruta del laminador> (requiere laminador instalado y su datadir)."""
+Todo digital: el laminador falso escribe gcode SINTÉTICO. La clase `Real` solo corre con CADWITNESS_LAMINADOR_REAL=<ruta del laminador> (requiere laminador instalado y su datadir)."""
 import json, os, tempfile, unittest
 from pathlib import Path
 from unittest import mock
 import trimesh
 from tests.bloques import contrato
-from agentcad import pipeline as pl, laminador
+from cadwitness import pipeline as pl, laminador
 
 
 def stl_placa(ruta, n=2, sep=25.0):
@@ -52,9 +52,9 @@ class Contrato(contrato.ContratoBloque):
 
 class ConFalso(unittest.TestCase):
     def setUp(self):
-        self.t = tempfile.TemporaryDirectory(); self.addCleanup(self.t.cleanup); self.r = Path(self.t.name).resolve(); (self.r / 'agentcad.toml').write_text(TOML_FALSO)
-        env = mock.patch.dict(os.environ, {'AGENTCAD_PROYECTO': str(self.r), 'AGENTCAD_LOCK_HELD': '1', 'AGENTCAD_TRABAJO_DIR': str(self.r / 'trabajo')}); env.start(); self.addCleanup(env.stop)
-        os.environ.pop('AGENTCAD_FALSO_CHOQUE', None); stl_placa(self.r / 'placa.stl'); self.ctx = dict(raiz=str(self.r))
+        self.t = tempfile.TemporaryDirectory(); self.addCleanup(self.t.cleanup); self.r = Path(self.t.name).resolve(); (self.r / 'cadwitness.toml').write_text(TOML_FALSO)
+        env = mock.patch.dict(os.environ, {'CADWITNESS_PROYECTO': str(self.r), 'CADWITNESS_LOCK_HELD': '1', 'CADWITNESS_TRABAJO_DIR': str(self.r / 'trabajo')}); env.start(); self.addCleanup(env.stop)
+        os.environ.pop('CADWITNESS_FALSO_CHOQUE', None); stl_placa(self.r / 'placa.stl'); self.ctx = dict(raiz=str(self.r))
     def lam(self, **e): return pl.ejecutar_bloque('laminar', dict(placa='placa.stl', **e), self.ctx)
 
     def test_modo_real_con_laminador_falso_deja_gcode_y_manifiesto(self):
@@ -81,12 +81,12 @@ class ConFalso(unittest.TestCase):
         (self.r / 'a.txt').write_text('x')
         with self.assertRaisesRegex(ValueError, 'stl'): pl.ejecutar_bloque('laminar', dict(placa='a.txt'), self.ctx)
         with self.assertRaises(FileNotFoundError): pl.ejecutar_bloque('laminar', dict(placa='no.stl'), self.ctx)
-        with self.assertRaisesRegex(ValueError, 'bajo la raíz'): self.lam(salida='/tmp/agentcad_fuera_de_la_raiz')
+        with self.assertRaisesRegex(ValueError, 'bajo la raíz'): self.lam(salida='/tmp/cadwitness_fuera_de_la_raiz')
     def test_soporte_choca_y_se_resuelve(self):
-        with mock.patch.dict(os.environ, {'AGENTCAD_FALSO_CHOQUE': '1'}):
+        with mock.patch.dict(os.environ, {'CADWITNESS_FALSO_CHOQUE': '1'}):
             r = self.lam(ajustes={'*': {'enable_support': 1}}); self.assertTrue(r['ok'], r['diagnostico']); self.assertEqual(r['intentos'], 2)
     def test_fallo_del_laminador_es_ok_false_no_excepcion(self):
-        with mock.patch.dict(os.environ, {'AGENTCAD_FALSO_CHOQUE': 'siempre'}):
+        with mock.patch.dict(os.environ, {'CADWITNESS_FALSO_CHOQUE': 'siempre'}):
             r = self.lam(ajustes={'*': {'enable_support': 1}}); self.assertFalse(r['ok']); self.assertEqual(r['gcode'], ''); self.assertTrue((self.r / r['manifiesto']).is_file())
 
     def test_pipeline_simulado_del_ejemplo(self):
@@ -95,26 +95,26 @@ class ConFalso(unittest.TestCase):
         ej = Path(__file__).resolve().parents[2] / 'ejemplos' / 'soporte_simple'; dst = self.r / 'ej'
         shutil.copytree(ej, dst, ignore=shutil.ignore_patterns('build', 'trabajo', 'registro', 'gcode', '__pycache__'))
         pipe = json.loads((dst / 'pipelines' / 'laminar_y_revisar.json').read_text()); self.assertEqual(pl.validar(pipe), [])
-        with mock.patch.dict(os.environ, {'AGENTCAD_PROYECTO': str(dst), 'AGENTCAD_TRABAJO_DIR': str(dst / 'trabajo')}):
+        with mock.patch.dict(os.environ, {'CADWITNESS_PROYECTO': str(dst), 'CADWITNESS_TRABAJO_DIR': str(dst / 'trabajo')}):
             d = pl.Ejecutor(pipe, None, 'pruebas', str(dst), simulado=True).correr()
         self.assertEqual(d['estado'], 'ok', d.get('fallo')); self.assertEqual([p['bloque'] for p in d['pasos'].values()][:3], ['laminar', 'check_gcode', 'render_gcode'])
         self.assertTrue(d['pasos']['laminar']['salidas']['simulado']); self.assertTrue((dst / d['pasos']['render']['salidas']['png']).is_file())
 
 
-REAL = os.environ.get('AGENTCAD_LAMINADOR_REAL')
+REAL = os.environ.get('CADWITNESS_LAMINADOR_REAL')
 
-@unittest.skipUnless(REAL, 'prueba OPCIONAL con el laminador real: exporta AGENTCAD_LAMINADOR_REAL=<ruta del laminador> y AGENTCAD_LAMINADOR_DATADIR=<datadir> (requiere laminador instalado)')
+@unittest.skipUnless(REAL, 'prueba OPCIONAL con el laminador real: exporta CADWITNESS_LAMINADOR_REAL=<ruta del laminador> y CADWITNESS_LAMINADOR_DATADIR=<datadir> (requiere laminador instalado)')
 class Real(unittest.TestCase):
     """Una placa pequeña (2 cubos de 20 mm) laminada con el laminador REAL (Anycubic Slicer Next por defecto). Pesada: ejecútala bajo el flock compartido. El datadir real se COPIA."""
     def test_placa_pequena(self):
         with tempfile.TemporaryDirectory() as t:
             r = Path(t).resolve(); env = os.environ.get
-            toml = (f'[laminar]\nperfil = "real"\n[laminar.perfiles.real]\ncomando = ["{REAL}"]\ndatadir = "{env("AGENTCAD_LAMINADOR_DATADIR", "~/.config/AnycubicSlicerNext")}"\n'
-                    f'maquina = "{env("AGENTCAD_LAMINADOR_MAQUINA", "Anycubic Kobra 3 0.4 nozzle")}"\nproceso = "{env("AGENTCAD_LAMINADOR_PROCESO", "0.20mm Standard @Anycubic Kobra 3 0.4 nozzle")}"\n'
-                    f'filamento = "{env("AGENTCAD_LAMINADOR_FILAMENTO", "Anycubic PETG @Anycubic Kobra 3 0.4 nozzle")}"\ncama_x_mm = 250.0\ncama_y_mm = 250.0\nz_max_mm = 260.0\ntimeout_s = 600\n'
+            toml = (f'[laminar]\nperfil = "real"\n[laminar.perfiles.real]\ncomando = ["{REAL}"]\ndatadir = "{env("CADWITNESS_LAMINADOR_DATADIR", "~/.config/AnycubicSlicerNext")}"\n'
+                    f'maquina = "{env("CADWITNESS_LAMINADOR_MAQUINA", "Anycubic Kobra 3 0.4 nozzle")}"\nproceso = "{env("CADWITNESS_LAMINADOR_PROCESO", "0.20mm Standard @Anycubic Kobra 3 0.4 nozzle")}"\n'
+                    f'filamento = "{env("CADWITNESS_LAMINADOR_FILAMENTO", "Anycubic PETG @Anycubic Kobra 3 0.4 nozzle")}"\ncama_x_mm = 250.0\ncama_y_mm = 250.0\nz_max_mm = 260.0\ntimeout_s = 600\n'
                     '[laminar.perfiles.real.ajustes_proceso]\nline_width = "0.45"\nsparse_infill_density = "15%"\nwall_loops = "3"\nenable_support = "0"\n')
-            (r / 'agentcad.toml').write_text(toml); stl_placa(r / 'placa.stl', n=2, sep=20.0)
-            with mock.patch.dict(os.environ, {'AGENTCAD_PROYECTO': str(r), 'AGENTCAD_TRABAJO_DIR': str(r / 'trabajo')}):
+            (r / 'cadwitness.toml').write_text(toml); stl_placa(r / 'placa.stl', n=2, sep=20.0)
+            with mock.patch.dict(os.environ, {'CADWITNESS_PROYECTO': str(r), 'CADWITNESS_TRABAJO_DIR': str(r / 'trabajo')}):
                 o = pl.ejecutar_bloque('laminar', dict(placa='placa.stl'), dict(raiz=str(r)))
             self.assertTrue(o['ok'], o['diagnostico']); self.assertFalse(o['simulado']); self.assertGreater(o['capas'], 10); self.assertGreater(o['tiempo_min'], 1); self.assertGreater(o['filamento_g'], 1)
             g = (r / o['gcode']).read_text(errors='replace'); self.assertIn('EXCLUDE_OBJECT_DEFINE', g); self.assertEqual(o['objetos'], 2)

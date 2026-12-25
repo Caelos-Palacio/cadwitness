@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Genera los STL del ejemplo de forma DETERMINISTA con manifold3d + trimesh (no hace falta OpenSCAD) y escribe assembly.json.
-Es el equivalente en Python de soporte.scad; sirve también como comando [build] de agentcad.toml.
+Es el equivalente en Python de soporte.scad; sirve también como comando [build] de cadwitness.toml.
 
   stl_base/placa_soporte.stl  placa 60x40x3 mm, 4 taladros M3 y 4 pilares (sin ventanas: línea base)
   stl/placa_soporte.stl       la misma placa con ventanas hexagonales (diseño aligerado)

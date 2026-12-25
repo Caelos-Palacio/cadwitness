@@ -1,6 +1,6 @@
 import unittest, numpy as np, manifold3d as M
 from tests import fixtures as fx
-from agentcad import structure as st, benchmarks as bm
+from cadwitness import structure as st, benchmarks as bm
 
 def barra(nombre='viga_test.stl', L=40.0, b=5.0, h=5.0):
     return fx.guardar(M.Manifold.cube([L, b, h]), nombre)
@@ -51,7 +51,7 @@ class ConModeloRegistrado(unittest.TestCase):
 
 @pesada
 class PlacaDeclarada(unittest.TestCase):
-    def test_modelo_declarado_en_agentcad_toml(self):
+    def test_modelo_declarado_en_cadwitness_toml(self):
         r = st.evaluate_structure('placa_soporte', fidelity=2.0)
         self.assertEqual(r['status'], 'ok')
         self.assertIsInstance(r['margen_min'], float); self.assertGreater(r['margen_min'], 0)

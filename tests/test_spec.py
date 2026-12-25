@@ -1,6 +1,6 @@
 import json, os, unittest
 from tests import fixtures as fx
-from agentcad import spec as sp, lightening as lg, registro as rg
+from cadwitness import spec as sp, lightening as lg, registro as rg
 import tempfile
 from pathlib import Path
 from tests._marcas import pesada
@@ -8,8 +8,8 @@ from tests._marcas import pesada
 @pesada
 class CheckSpec(unittest.TestCase):
     def setUp(self):
-        self.reg = tempfile.mkdtemp(prefix='agentcad-reg-'); os.environ['AGENTCAD_REGISTRO_DIR'] = self.reg
-    def tearDown(self): os.environ.pop('AGENTCAD_REGISTRO_DIR', None)
+        self.reg = tempfile.mkdtemp(prefix='cadwitness-reg-'); os.environ['CADWITNESS_REGISTRO_DIR'] = self.reg
+    def tearDown(self): os.environ.pop('CADWITNESS_REGISTRO_DIR', None)
     def spec_base(self, ref):
         return dict(pieza='placa_s', version=1, prioridades=['fabricabilidad', 'masa'],
             zonas_obligatorias=[dict(id='agujeros_M3', tipo='agujeros_conservados', referencia=ref, tolerancia_mm=0.1)],
@@ -81,7 +81,7 @@ class CheckSpec(unittest.TestCase):
         lin = [json.loads(l) for l in (Path(self.reg) / 'registro.jsonl').read_text().splitlines()]
         self.assertEqual(lin[-1]['herramienta'], 'check_spec'); self.assertEqual(lin[-1]['resultado']['veredicto'], 'no_cumple')
     def test_specs_del_repositorio_validan_contra_su_esquema(self):
-        from agentcad import config
+        from cadwitness import config
         for f in config.specs_dir().glob('*.json'):
             self.assertEqual(sp.validar_spec(json.loads(f.read_text())), [], f.name)
         self.assertTrue(list(config.specs_dir().glob('*.json')))

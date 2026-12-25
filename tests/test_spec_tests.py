@@ -3,7 +3,7 @@ from pathlib import Path
 from unittest import mock
 from tests import fixtures as fx
 from tests.test_spec_sdd import spec_ok
-from agentcad import spec_tests as st, spec as sp
+from cadwitness import spec_tests as st, spec as sp
 
 def spec_cubo(ruta, masa=5.0):
     s = spec_ok(); s['pieza'] = ruta; s['zonas_obligatorias'] = [dict(id='lleno', tipo='caja_material', caja_mm=[[0, 0, 0], [10, 10, 5]], fraccion_min=0.99)]

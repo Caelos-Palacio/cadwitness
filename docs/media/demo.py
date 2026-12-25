@@ -5,7 +5,7 @@ Regenerate:  python docs/media/demo.py        (writes docs/media/demo.gif)
 
 Every frame is a pure function of time: render(t) -> PIL.Image. No mutable globals,
 no wall-clock, no unseeded randomness. The terminal text is REAL output captured from
-`agentcad bloque puerta_pared_min` and `python -m agentcad.demo_agente` run on
+`cadwitness bloque puerta_pared_min` and `python -m cadwitness.demo_agente` run on
 ejemplos/soporte_simple (lines abridged with "..." where marked); the isometric plate is an
 illustration of the check, not a rendering of the STL.
 """
@@ -28,9 +28,9 @@ def font(px):
 F_TERM, F_SMALL, F_CHIP, F_BIG = font(12), font(10), font(11), font(26)
 
 # --- real captured output: (start_time_s, chars_per_s, text, color) -------------------------------
-CMD1 = '$ agentcad bloque puerta_pared_min --entradas ...'
+CMD1 = '$ cadwitness bloque puerta_pared_min --entradas ...'
 OUT1 = '{"ok": true, "pared_min_mm": 1.4736, ...}'
-CMD2 = '$ python -m agentcad.demo_agente'
+CMD2 = '$ python -m cadwitness.demo_agente'
 OUT2 = ['1. describe_part: 9.9441 g, 4 agujeros, 1 componente(s)',
         "2.2. {'d': 10.0, 'rib': 1.2, 'keep': 1.5}: 10 ventanas,",
         '     9.9441 -> 6.6446 g, spec: cumple',
@@ -132,7 +132,7 @@ def render(t):
     chip(d, 500, 378, 'spec: cumple', seg(t, 6.6, 7.1), OK)
     chip(d, 648, 378, 'log intact', seg(t, 7.6, 8.1), OK)
     text(d, (24, 424), 'digital verification only: never labelled physical', F_SMALL, fade(MUTED, a * 0.9))
-    text(d, (776, 424), 'agentcad', F_SMALL, fade(ACCENT, a), 'ra')
+    text(d, (776, 424), 'cadwitness', F_SMALL, fade(ACCENT, a), 'ra')
     return img.resize((W, H), Image.LANCZOS)
 
 def main(out=None):

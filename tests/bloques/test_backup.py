@@ -1,8 +1,8 @@
 """Prueba de contrato del bloque backup + comportamiento: copia, no sobrescritura y restauración."""
 import unittest
 from tests.bloques import contrato
-from agentcad import pipeline as pl
-from agentcad.bloques import backup
+from cadwitness import pipeline as pl
+from cadwitness.bloques import backup
 
 class Contrato(contrato.ContratoBloque):
     NOMBRE = 'backup'

@@ -3,7 +3,7 @@ Etiqueta: verificado numéricamente contra solución analítica (no validado fí
 import json, math, unittest
 from pathlib import Path
 from validacion import casos as C
-from agentcad import structure as st
+from cadwitness import structure as st
 from tests._marcas import pesada
 
 TABLA = Path(st.__file__).resolve().parent / 'validacion_fem.json'

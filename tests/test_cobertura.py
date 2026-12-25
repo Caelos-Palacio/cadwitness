@@ -1,4 +1,4 @@
-"""Pruebas de agentcad.cobertura (escritas antes de la implementación, TDD).
+"""Pruebas de cadwitness.cobertura (escritas antes de la implementación, TDD).
 
 Todo el material de prueba vive en un directorio creado con tempfile y se
 borra al terminar cada test. sys.modules y sys.path se restauran en tearDown.
@@ -16,7 +16,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from agentcad.cobertura import Medidor, lineas_ejecutables
+from cadwitness.cobertura import Medidor, lineas_ejecutables
 
 RAIZ_PROYECTO = Path(__file__).resolve().parents[1]
 
@@ -190,7 +190,7 @@ class CliTests(_ConTemporal):
             [str(RAIZ_PROYECTO), entorno.get("PYTHONPATH", "")]
         ).rstrip(os.pathsep)
         return subprocess.run(
-            [sys.executable, "-m", "agentcad.cobertura", *args_cli],
+            [sys.executable, "-m", "cadwitness.cobertura", *args_cli],
             cwd=self.tmp,
             env=entorno,
             capture_output=True,

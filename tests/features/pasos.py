@@ -1,7 +1,7 @@
 """Definición de pasos de los escenarios .feature (usa las herramientas en proceso; el conjunto se ejecuta bajo la cola pesada)."""
 import json, os, tempfile
 from pathlib import Path
-from agentcad import bdd_runner as bd, tools, runner, registro as rg, benchmarks as bm
+from cadwitness import bdd_runner as bd, tools, runner, registro as rg, benchmarks as bm
 from tests import fixtures as fx
 
 REGISTRO = bd.Registro()
@@ -9,7 +9,7 @@ paso = REGISTRO.paso
 FIDELITY_ESTRUCTURA = 1.5
 
 def _reg_temporal(ctx):
-    ctx.reg_dir = tempfile.mkdtemp(prefix='agentcad-bdd-'); os.environ['AGENTCAD_REGISTRO_DIR'] = ctx.reg_dir
+    ctx.reg_dir = tempfile.mkdtemp(prefix='cadwitness-bdd-'); os.environ['CADWITNESS_REGISTRO_DIR'] = ctx.reg_dir
 
 @paso(r'la placa soporte de la línea base')
 def _(ctx): ctx.part = 'linea_base:placa_soporte'
@@ -66,7 +66,7 @@ def _(ctx): assert ctx.est['margen_min'] is None and ctx.est['flecha_mm'] is Non
 
 @paso(r'una viga en voladizo de 40 x 5 x 5 mm con 10 N en la punta')
 def _(ctx):
-    from agentcad import structure as st
+    from cadwitness import structure as st
     import manifold3d as M
     ctx.part = fx.guardar(M.Manifold.cube([40, 5, 5]), 'viga_bdd.stl')
     st.registrar_modelo('viga_bdd', st.modelo_voladizo_x(P=10.0), ['voladizo empotrado en x mín, carga en x máx'], ['punta'])
@@ -90,7 +90,7 @@ def _verifica_no_cumple_y_registra(ctx, umbral, fid):
 @paso(r'una viga de 40 x 5 mm con (?P<P>[\d,.]+) N en la punta que se aligera de (?P<h0>[\d,.]+) a (?P<h1>[\d,.]+) mm de canto y baja el margen por debajo de 2')
 def _(ctx, P, h0, h1):
     import manifold3d as M
-    from agentcad import structure as st
+    from cadwitness import structure as st
     _reg_temporal(ctx); ctx.fid = 0.625; ctx.umbral = 2.0; margenes = []
     for h in (bd.num(h0), bd.num(h1)):
         nombre = f'viga_bdd_h{str(h).replace(".", "_")}'
@@ -132,8 +132,8 @@ def _(ctx): assert ctx.rr['estado'] == 'error' and ctx.rr['codigo'] == 'nivel_no
 
 @paso(r'una herramienta tarda (?P<t>\d+) s con un límite de (?P<l>\d+) s')
 def _(ctx, t, l):
-    os.environ['AGENTCAD_TEST_TOOLS'] = '1'
-    ctx.rr = runner.ejecutar('_dormir', {'segundos': int(t)}, timeout_s=int(l), mem_mb=3000, lock=tempfile.mktemp(prefix='agentcad-lock-'))
+    os.environ['CADWITNESS_TEST_TOOLS'] = '1'
+    ctx.rr = runner.ejecutar('_dormir', {'segundos': int(t)}, timeout_s=int(l), mem_mb=3000, lock=tempfile.mktemp(prefix='cadwitness-lock-'))
 
 @paso(r'el error es timeout')
 def _(ctx): assert ctx.rr['estado'] == 'error' and ctx.rr['codigo'] == 'timeout', ctx.rr

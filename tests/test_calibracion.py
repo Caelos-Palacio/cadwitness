@@ -1,6 +1,6 @@
-"""agentcad.calibracion: ajuste de una razón y = r x por error relativo y validación cruzada por grupos (datos SINTÉTICOS; el uso real está en validacion/laminador)."""
+"""cadwitness.calibracion: ajuste de una razón y = r x por error relativo y validación cruzada por grupos (datos SINTÉTICOS; el uso real está en validacion/laminador)."""
 import unittest
-from agentcad import calibracion as cal
+from cadwitness import calibracion as cal
 
 class Razon(unittest.TestCase):
     def test_recupera_la_razon_exacta(self):

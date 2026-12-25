@@ -1,7 +1,7 @@
 """R1 «alucinación geométrica»: describe_part solo devuelve lo medido, contra geometría de verdad conocida."""
 import math, unittest
 from tests import fixtures as fx
-from agentcad import describe
+from cadwitness import describe
 
 class VerdadConocida(unittest.TestCase):
     def test_cubo(self):
@@ -70,7 +70,7 @@ class PiezaReal(unittest.TestCase):
         self.assertEqual(r['bbox_mm']['tamano'], [60.0, 40.0, 9.0])
         self.assertEqual(r['componentes'], 1)
         self.assertGreater(len(r['agujeros_cilindricos']), 3)
-        self.assertEqual(r['perfil_impresion']['origen'], 'agentcad.toml')
+        self.assertEqual(r['perfil_impresion']['origen'], 'cadwitness.toml')
         vecinas = {v['id'] for v in r['vecinas']}
         self.assertEqual(vecinas, {'vecino'})       # el bloque de referencia del ensamblaje del ejemplo
         for v in r['vecinas']: self.assertGreaterEqual(v['distancia_min_mm'], 0.0)

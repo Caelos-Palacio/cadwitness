@@ -5,20 +5,20 @@ La especificación de cada pieza (`specs/<pieza>.json`) es la fuente de verdad. 
 ```
 specs/<pieza>.json --check_spec_file--> (válida? errores claros)
         |                                   |
-        |                                   +--> avisos: cargas supuestas, orientación distinta del perfil de agentcad.toml
+        |                                   +--> avisos: cargas supuestas, orientación distinta del perfil de cadwitness.toml
         +--spec_tests--> 1 test por requisito + 1 test por zona --> pasa / falla / se salta / fallo esperado
         +--check_spec (herramienta MCP) --> cumple / no_cumple / no_evaluable por requisito con margen
 ```
 
-## Esquema (`agentcad/spec_schema.json`, versión 1)
+## Esquema (`cadwitness/spec_schema.json`, versión 1)
 
-Cada spec declara `"esquema": "agentcad.spec/1"`, y su propia revisión en `version` (entero). Campos obligatorios:
+Cada spec declara `"esquema": "cadwitness.spec/1"`, y su propia revisión en `version` (entero). Campos obligatorios:
 
 | Campo | Contenido |
 |---|---|
 | `pieza` | nombre de la pieza = nombre del fichero (`specs/<pieza>.json`) |
 | `prioridades` | clases de prioridad, de mayor a menor; un requisito puede referirse a una con `clase_prioridad` |
-| `orientacion_impresion` | `rot_deg [rx,ry,rz]`, `soporte`, `fuente` (se avisa si difiere de `[impresion.<pieza>].rot` de agentcad.toml) |
+| `orientacion_impresion` | `rot_deg [rx,ry,rz]`, `soporte`, `fuente` (se avisa si difiere de `[impresion.<pieza>].rot` de cadwitness.toml) |
 | `zonas_obligatorias` | `agujeros_conservados` (requiere `referencia`), `caja_material` (`caja_mm` + `fraccion_min`), `caja_hueco` (`caja_mm` + `fraccion_max`) |
 | `cargas` | `id`, `valor`, `unidad`, **`fuente`** y **`supuesto`** (bool: `true` = hipótesis no medida ni derivada de un modelo declarado) |
 | `requisitos` | `id`, `metrica` (`seccion.campo`), `op` (`>=`/`<=`), `valor` (umbral), **`unidad`**; opcionales `prioridad`, `clase_prioridad`, `tolerancia`, `incumplimiento_conocido`, `motivo` |
@@ -33,9 +33,9 @@ Métricas conocidas y su unidad (`spec.METRICAS`): `describe.masa_estimada_g` (g
 ## Flujo
 
 1. Escribir o editar `specs/<pieza>.json` (cambiar un umbral es cambiar un número del JSON).
-2. Validar: `python -c "from agentcad.spec import check_spec_file; print(check_spec_file('specs/<pieza>.json'))"` -> `valido`, `errores`, `avisos`.
+2. Validar: `python -c "from cadwitness.spec import check_spec_file; print(check_spec_file('specs/<pieza>.json'))"` -> `valido`, `errores`, `avisos`.
    El test `tests/test_spec_sdd.py::Repositorio` valida TODAS las specs del repositorio en cada ejecución de la batería.
-3. Derivar y ejecutar las pruebas: `python -m agentcad.spec_tests [pieza ...]` (desde la raíz del proyecto)
+3. Derivar y ejecutar las pruebas: `python -m cadwitness.spec_tests [pieza ...]` (desde la raíz del proyecto)
    (código 0 todo bien, 1 algún requisito/zona incumplido, 2 spec inválida). Una spec inválida se rechaza ANTES de medir nada.
 4. Diseñar contra la spec con las herramientas MCP (`check_spec`, `apply_hex_lightening`, `record_result`); la spec decide el veredicto.
 

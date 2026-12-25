@@ -1,4 +1,4 @@
-# Laminado en agentcad: `laminar`, `render_gcode`, `render_stl` y `exportar_copia`
+# Laminado en cadwitness: `laminar`, `render_gcode`, `render_stl` y `exportar_copia`
 
 Cuatro bloques genéricos (sin rutas ni piezas de ningún proyecto) para el tramo «STL -> gcode -> revisión -> memoria USB». Todo es **digital**: un gcode laminado no prueba que la pieza se imprima bien,
 y una copia verificada byte a byte no prueba que el medio físico esté sano.
@@ -21,14 +21,14 @@ Catálogo: de 11 a 15 bloques, de 2759 a 4188 caracteres (788 a ~1197 tokens a 3
 Entradas: `placa` (STL o 3MF bajo la raíz del proyecto), `ajustes` (por objeto, opcional), `perfil`, `salida`. Salida pequeña por referencia: `ok`, `gcode` (ruta), `manifiesto` (ruta),
 `tiempo_min` [min], `filamento_g` [g], `capas`, `objetos`, `intentos`, `simulado`, `diagnostico`. El gcode, el 3MF y el log no viajan en la salida.
 
-### Configuración en `agentcad.toml`
+### Configuración en `cadwitness.toml`
 
 ```toml
 [laminar]
 perfil = "kobra3_petg"                 # perfil por defecto; sin sección [laminar] se usa el laminador falso
 
 [laminar.perfiles.kobra3_petg]
-comando   = ["~/Applications/anycubic-slicer"]    # argv del laminador; "@falso" = laminador falso de agentcad (gcode sintético)
+comando   = ["~/Applications/anycubic-slicer"]    # argv del laminador; "@falso" = laminador falso de cadwitness (gcode sintético)
 datadir   = "~/.config/AnycubicSlicerNext"        # datadir del laminador: SE COPIA a una carpeta temporal, el original no se toca
 maquina   = "Anycubic Kobra 3 0.4 nozzle"         # nombre de un perfil de <datadir>/system/*/machine (con `inherits` aplanado) o ruta de un JSON
 proceso   = "0.20mm Standard @Anycubic Kobra 3 0.4 nozzle"
@@ -44,7 +44,7 @@ ajustes_objeto  = { "*" = { wall_loops = 3 } }                                  
 # plantilla = "ruta/plantilla.3mf"   # 3MF cuyo project_settings.config se reutiliza (por defecto se exporta con el propio laminador)
 ```
 
-Todos los campos son opcionales salvo los de un laminador real (`comando`, `datadir`, `maquina`, `proceso`, `filamento`). Las rutas de `agentcad.toml` son de confianza (las declara la persona);
+Todos los campos son opcionales salvo los de un laminador real (`comando`, `datadir`, `maquina`, `proceso`, `filamento`). Las rutas de `cadwitness.toml` son de confianza (las declara la persona);
 las que pasa un agente (`placa`, `salida`) deben caer bajo la raíz del proyecto, su carpeta de trabajo o una raíz permitida.
 
 ### Qué hace, paso a paso
@@ -60,19 +60,19 @@ las que pasa un agente (`placa`, `salida`) deben caer bajo la raíz del proyecto
    vecinas. El bloque lo reconoce (`choque_de_soportes`) y reintenta con `reintentos_soporte` (por defecto estilo *organic* y ángulo de rama 5 grados, la solución encontrada en el proyecto de origen), de forma acumulativa
    si hay varios pasos. Si no basta, `ok: false` con la causa y el detalle; nunca se inventa un gcode. Antes de laminar avisa (en el manifiesto) si dos objetos con soporte en árbol quedan a menos de `holgura_soporte_mm`.
    Otras causas distinguidas: `choque_de_trayectorias` (sin soportes), `caida_del_laminador`, `tiempo_excedido`, `sin_gcode`, `fallo_del_laminador`.
-7. **Manifiesto** `manifiesto.json` junto al gcode: esquema `agentcad.laminado/1`, `nivel_validacion: "digital"`, `simulado`, unidades (`tiempo_min` min, `filamento_g` g, `cama_x_mm`/`cama_y_mm`/`z_max_mm`/`holgura_min_mm` mm),
+7. **Manifiesto** `manifiesto.json` junto al gcode: esquema `cadwitness.laminado/1`, `nivel_validacion: "digital"`, `simulado`, unidades (`tiempo_min` min, `filamento_g` g, `cama_x_mm`/`cama_y_mm`/`z_max_mm`/`holgura_min_mm` mm),
    sha256 de la placa, del 3MF y del gcode, resumen (tiempo, filamento, capas, objetos), avisos y la lista de intentos con su orden de ejecución, código de salida y ajustes de proceso.
 
 El resumen sale de la cabecera y el pie del gcode (`; total layer number`, `; total filament used [g]`, `; estimated printing time (normal mode)`); si el laminador no los informa, se avisa y se devuelve 0.
 **Caché por hash**: la clave incluye el contenido de la placa, los ajustes, el perfil y los perfiles de máquina/proceso/filamento resueltos, el modo y la versión; si el gcode referenciado ya no existe,
-el acierto se descarta (`cache_valida`, un gancho nuevo de `agentcad/cache.py`).
+el acierto se descarta (`cache_valida`, un gancho nuevo de `cadwitness/cache.py`).
 
 ### Modo simulado y laminador falso
 
-`--simulado` (y `[laminar.perfiles.x] comando = ["@falso"]`) usa `agentcad.laminador_falso`: imita la CLI (`--datadir`, `--load-settings`, `--load-filaments`, `--export-3mf`, `--slice`, `--outputdir`) y escribe un gcode
+`--simulado` (y `[laminar.perfiles.x] comando = ["@falso"]`) usa `cadwitness.laminador_falso`: imita la CLI (`--datadir`, `--load-settings`, `--load-filaments`, `--export-3mf`, `--slice`, `--outputdir`) y escribe un gcode
 **sintético** (una caja por objeto con `Outer wall`, `Sparse infill` y, si hay `enable_support`, una columna `Support`; cabecera y pie estilo Orca; determinista; ~decenas de kB). Recorre el mismo código real
-(separar, 3MF, proceso externo, manifiesto) sin laminador ni perfiles. Sus cifras no predicen ningún laminado. Para ensayar el reintento: `AGENTCAD_FALSO_CHOQUE=1` hace fallar (155, «gcode path conflicts») cuando hay soportes
-y el proceso no es *organic*; `AGENTCAD_FALSO_CHOQUE=siempre` falla siempre que haya soporte.
+(separar, 3MF, proceso externo, manifiesto) sin laminador ni perfiles. Sus cifras no predicen ningún laminado. Para ensayar el reintento: `CADWITNESS_FALSO_CHOQUE=1` hace fallar (155, «gcode path conflicts») cuando hay soportes
+y el proceso no es *organic*; `CADWITNESS_FALSO_CHOQUE=siempre` falla siempre que haya soporte.
 
 ### Pipeline de ejemplo
 
@@ -80,17 +80,17 @@ y el proceso no es *organic*; `AGENTCAD_FALSO_CHOQUE=siempre` falla siempre que 
 
 ```bash
 cd ejemplos/soporte_simple
-agentcad validar laminar_y_revisar
-agentcad ejecutar laminar_y_revisar --corrida demo --simulado --primer-plano        # laminador falso + check_gcode simulado + PNG real del gcode sintético
-AGENTCAD_PERMITIR_REAL=1 agentcad ejecutar laminar_y_revisar --corrida demo2 --real --primer-plano   # el laminador falso real + check_gcode real sobre su gcode
+cadwitness validar laminar_y_revisar
+cadwitness ejecutar laminar_y_revisar --corrida demo --simulado --primer-plano        # laminador falso + check_gcode simulado + PNG real del gcode sintético
+CADWITNESS_PERMITIR_REAL=1 cadwitness ejecutar laminar_y_revisar --corrida demo2 --real --primer-plano   # el laminador falso real + check_gcode real sobre su gcode
 ```
 
-En modo simulado `check_gcode` devuelve cifras sintéticas (convención de agentcad); en modo real analiza de verdad el gcode sintético del laminador falso. En ambos el PNG se dibuja de verdad.
+En modo simulado `check_gcode` devuelve cifras sintéticas (convención de cadwitness); en modo real analiza de verdad el gcode sintético del laminador falso. En ambos el PNG se dibuja de verdad.
 
 ### Prueba con el laminador real
 
 La prueba `tests.bloques.test_laminar.Real` es **opcional** y está marcada (se omite sin laminador): 
-`AGENTCAD_LAMINADOR_REAL=~/Applications/anycubic-slicer flock <cola> python -m unittest tests.bloques.test_laminar.Real`. Laminó con Anycubic Slicer Next 2.0.0.5 (Kobra 3, PETG) una placa de dos cubos de 20 mm:
+`CADWITNESS_LAMINADOR_REAL=~/Applications/anycubic-slicer flock <cola> python -m unittest tests.bloques.test_laminar.Real`. Laminó con Anycubic Slicer Next 2.0.0.5 (Kobra 3, PETG) una placa de dos cubos de 20 mm:
 40 capas, 10 min, 3,7 g, dos objetos, copia del datadir borrada. Lo que no cubre: soportes en un caso real (ver `LIMITACIONES.es.md`).
 
 ## `render_gcode` y `render_stl`
@@ -107,7 +107,7 @@ La prueba `tests.bloques.test_laminar.Real` es **opcional** y está marcada (se 
 `exportar_copia(archivos, destino, subcarpeta?)`: copia archivos (o directorios, recursivamente) a un **directorio ya existente** (típicamente un USB ya montado) y verifica cada copia por comparación binaria.
 
 - **Nunca** formatea, desmonta, expulsa ni toca particiones (no lanza ningún subproceso; una prueba estática lo vigila). Rechaza destinos que no existan, que no sean directorios, la raíz `/`, destinos que no se pueden escribir,
-  destinos fuera de `[exportar] destinos_permitidos` (si se declara en `agentcad.toml`) y destinos dentro de un origen.
+  destinos fuera de `[exportar] destinos_permitidos` (si se declara en `cadwitness.toml`) y destinos dentro de un origen.
 - **Antes de escribir** comprueba conflictos (nombre ocupado por otro contenido, nombres repetidos entre orígenes) y espacio: informa siempre `libre_antes_mb`, `necesario_mb` y `libre_despues_mb`; si algo no cuadra no se copia nada.
   **Nunca sobrescribe**: un archivo ya presente con bytes idénticos cuenta como `ya_estaban` y no se toca.
 - Copia por un temporal del mismo directorio, `fsync`, `posix_fadvise(DONTNEED)` (para que la verificación relea del medio y no de la caché, mejor esfuerzo) y `os.replace`; compara con `filecmp` sin atajos. Si una copia no coincide, borra **esa** copia y se detiene.

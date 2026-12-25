@@ -1,23 +1,23 @@
-"""Rendimiento de la factorización LU con disección anidada (agentcad/fastlu.py) frente a la base de scipy (splu, COLAMD) sobre los casos de validacion/.
+"""Rendimiento de la factorización LU con disección anidada (cadwitness/fastlu.py) frente a la base de scipy (splu, COLAMD) sobre los casos de validacion/.
 
-    cd <repo> && AGENTCAD_LOCK_HELD=1 flock <lock pesado> python -m validacion.rendimiento_lu [--reps 3] [--rapido]
+    cd <repo> && CADWITNESS_LOCK_HELD=1 flock <lock pesado> python -m validacion.rendimiento_lu [--reps 3] [--rapido]
 
-Cada medida es un PROCESO nuevo (memoria pico limpia) con AGENTCAD_INSTR=1; las dos variantes se alternan (A B, B A, A B...) para repartir la deriva de carga de la máquina.
-Variantes: `base` = AGENTCAD_FASTLU=0 (splu COLAMD de scipy); `nd` = AGENTCAD_FASTLU=1 y AGENTCAD_FASTLU_MIN=1 (ND forzado incluso por debajo del umbral habitual de 20.000 gdl, para ver dónde compensa).
-Tiempos = etapas de agentcad.instr (fem_factorizacion incluye la ordenación ND; fem_ordenacion_nd es la parte de ordenación). Se verifica que el resultado numérico del caso coincide (tolerancia 1e-8 relativa).
+Cada medida es un PROCESO nuevo (memoria pico limpia) con CADWITNESS_INSTR=1; las dos variantes se alternan (A B, B A, A B...) para repartir la deriva de carga de la máquina.
+Variantes: `base` = CADWITNESS_FASTLU=0 (splu COLAMD de scipy); `nd` = CADWITNESS_FASTLU=1 y CADWITNESS_FASTLU_MIN=1 (ND forzado incluso por debajo del umbral habitual de 20.000 gdl, para ver dónde compensa).
+Tiempos = etapas de cadwitness.instr (fem_factorizacion incluye la ordenación ND; fem_ordenacion_nd es la parte de ordenación). Se verifica que el resultado numérico del caso coincide (tolerancia 1e-8 relativa).
 Escribe validacion/rendimiento_lu.json y validacion/RENDIMIENTO_LU.md. Todo digital: tiempos de ESTA máquina (compartida), no una propiedad del algoritmo."""
 from __future__ import annotations
 import argparse, json, os, resource, statistics, subprocess, sys, time
 from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 CASOS = [('voladizo', 8), ('voladizo', 12), ('flexion_3_puntos', 8), ('flexion_3_puntos', 12), ('torsion', 8), ('torsion', 12), ('placa_agujero', 12), ('placa_agujero', 16)]
-VARIANTES = {'base': {'AGENTCAD_FASTLU': '0'}, 'nd': {'AGENTCAD_FASTLU': '1', 'AGENTCAD_FASTLU_MIN': '1'}}
+VARIANTES = {'base': {'CADWITNESS_FASTLU': '0'}, 'nd': {'CADWITNESS_FASTLU': '1', 'CADWITNESS_FASTLU_MIN': '1'}}
 TOL = 1e-8
 
 def trabajador(caso, n):
     sys.path.insert(0, str(RAIZ))
     from validacion import casos as C
-    from agentcad import instr
+    from cadwitness import instr
     instr.configurar(activa=True, memoria='muestreo')
     t = time.perf_counter(); fn = getattr(C, caso); r = fn(nds=(n,)) if caso == 'placa_agujero' else fn(ns=(n,)); seg = time.perf_counter() - t
     et = {x['etapa']: x for x in instr.resumir(instr.registros())}; fac = [x for x in instr.registros() if x.get('etapa') == 'fem_factorizacion'][0]
@@ -26,7 +26,7 @@ def trabajador(caso, n):
                 rss_pico_mib=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1))
 
 def lanzar(caso, n, variante):
-    env = {k: v for k, v in os.environ.items() if not k.startswith('AGENTCAD_FASTLU')}; env.update(VARIANTES[variante], AGENTCAD_INSTR='1', PYTHONPATH=str(RAIZ))
+    env = {k: v for k, v in os.environ.items() if not k.startswith('CADWITNESS_FASTLU')}; env.update(VARIANTES[variante], CADWITNESS_INSTR='1', PYTHONPATH=str(RAIZ))
     r = subprocess.run([sys.executable, '-m', 'validacion.rendimiento_lu', '--trabajador', caso, str(n)], capture_output=True, text=True, env=env, cwd="/tmp", timeout=1800)
     if r.returncode: raise RuntimeError(f'{caso} n={n} {variante}: {r.stderr[-400:]}')
     return json.loads(r.stdout.strip().splitlines()[-1])

@@ -3,7 +3,7 @@ NO PROBADO CON LANGGRAPH REAL."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import agentcad_langgraph as ag
+import cadwitness_langgraph as ag
 
 def construir(pieza='placa_soporte'):
     from langgraph.graph import StateGraph, END      # import diferido: falla con claridad si no está instalado

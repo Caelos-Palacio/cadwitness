@@ -1,9 +1,9 @@
-"""Prueba de contrato del bloque estimar_impresion + comportamiento (calibración declarada en [calibracion] de agentcad.toml; sin calibración no hay cifras)."""
+"""Prueba de contrato del bloque estimar_impresion + comportamiento (calibración declarada en [calibracion] de cadwitness.toml; sin calibración no hay cifras)."""
 import os, tempfile, unittest
 from pathlib import Path
 from unittest import mock
 from tests.bloques import contrato
-from agentcad import pipeline as pl
+from cadwitness import pipeline as pl
 
 TOML = '''[calibracion]
 perfil = "demo"
@@ -21,7 +21,7 @@ class Contrato(contrato.ContratoBloque):
     def setUp(self):
         super().setUp()
         if self.mod is None: return
-        (self.p.raiz / 'agentcad.toml').write_text(TOML); env = mock.patch.dict(os.environ, {'AGENTCAD_PROYECTO': str(self.p.raiz)}); env.start(); self.addCleanup(env.stop)
+        (self.p.raiz / 'cadwitness.toml').write_text(TOML); env = mock.patch.dict(os.environ, {'CADWITNESS_PROYECTO': str(self.p.raiz)}); env.start(); self.addCleanup(env.stop)
 
     def test_estima_con_banda_y_aviso_de_pocos_grupos(self):
         r = pl.ejecutar_bloque(self.NOMBRE, dict(masa_g=100.0), self.p.ctx)
@@ -29,7 +29,7 @@ class Contrato(contrato.ContratoBloque):
         self.assertAlmostEqual(r['tiempo_h'], 100.0 * 100.0 / 3600, places=3); self.assertAlmostEqual(r['tiempo_max_h'], 100.0 * 100.0 / 3600 * 1.2, places=3)
         self.assertFalse(r['fiable']); self.assertIn('4 grupos', r['nota']); self.assertIn('digital', r['nota'])
     def test_sin_calibracion_no_inventa_cifras(self):
-        (self.p.raiz / 'agentcad.toml').write_text('[proyecto]\nnombre = "x"\n')
+        (self.p.raiz / 'cadwitness.toml').write_text('[proyecto]\nnombre = "x"\n')
         with self.assertRaisesRegex(ValueError, 'no_calibrado'): pl.ejecutar_bloque(self.NOMBRE, dict(masa_g=100.0), self.p.ctx)
     def test_perfil_desconocido(self):
         with self.assertRaisesRegex(ValueError, 'no_calibrado'): pl.ejecutar_bloque(self.NOMBRE, dict(masa_g=100.0, perfil='zzz'), self.p.ctx)

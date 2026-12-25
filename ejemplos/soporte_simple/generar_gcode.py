@@ -19,7 +19,7 @@ def _relleno(x0, y0, x1, y1, paso=0.45):
 def _sólido(x0, y0, x1, y1): return [("Outer wall", [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]), ("Sparse infill", _relleno(x0, y0, x1, y1))]
 
 def generar():
-    L = ["; gcode SINTETICO de agentcad (ejemplo)", "M140 S75", "M104 S240", "G28", "M109 S240", "G90", "M83"]
+    L = ["; gcode SINTETICO de cadwitness (ejemplo)", "M140 S75", "M104 S240", "G28", "M109 S240", "G90", "M83"]
     for k in range(1, 7):
         z = round(CAPA * k, 3); L += [";LAYER_CHANGE", f";Z:{z:.3f}", f";HEIGHT:{CAPA}", "EXCLUDE_OBJECT_START NAME=mesa"]
         segs = _sólido(40, 40, 46, 60) + _sólido(60, 40, 66, 60) if k <= 5 else _sólido(40, 40, 66, 60)

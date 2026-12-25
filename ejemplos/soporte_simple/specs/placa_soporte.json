@@ -1,5 +1,5 @@
 {
- "esquema": "agentcad.spec/1",
+ "esquema": "cadwitness.spec/1",
  "pieza": "placa_soporte",
  "version": 1,
  "descripcion": "Placa soporte de 3 mm con 4 taladros M3, 4 pilares y ventanas hexagonales (pieza del ejemplo).",
@@ -16,7 +16,7 @@
    0
   ],
   "soporte": "no",
-  "fuente": "agentcad.toml [impresion.placa_soporte]"
+  "fuente": "cadwitness.toml [impresion.placa_soporte]"
  },
  "zonas_obligatorias": [
   {
@@ -33,7 +33,7 @@
    "descripcion": "carga repartida sobre los pilares",
    "valor": 33.0,
    "unidad": "N",
-   "fuente": "agentcad.toml [estructura.placa_soporte].carga_N",
+   "fuente": "cadwitness.toml [estructura.placa_soporte].carga_N",
    "supuesto": true,
    "direccion": "-z"
   }

@@ -1,20 +1,20 @@
 # Instrumentación y perfilado (0.4.0)
 
-Todo es **digital y medido por código**: tiempos de pared, CPU y RSS de la máquina donde corre agentcad (posiblemente compartida). Nada de esto predice otra máquina ni prueba nada físico.
+Todo es **digital y medido por código**: tiempos de pared, CPU y RSS de la máquina donde corre cadwitness (posiblemente compartida). Nada de esto predice otra máquina ni prueba nada físico.
 
 ## Piezas
 
 | Pieza | Qué hace |
 |---|---|
-| `agentcad/instr.py` | Etapas (`with instr.etapa('x', n=3)`, `@instr.medida('x')`): pared, CPU, RSS inicial/pico/final, tiempo exclusivo con subetapas, hilos, procesos hijos (sumidero JSONL), eventos de caché. Sin dependencias nuevas. |
+| `cadwitness/instr.py` | Etapas (`with instr.etapa('x', n=3)`, `@instr.medida('x')`): pared, CPU, RSS inicial/pico/final, tiempo exclusivo con subetapas, hilos, procesos hijos (sumidero JSONL), eventos de caché. Sin dependencias nuevas. |
 | Ejecutor de pipelines | Cada paso del diario lleva `perfil` (pared, CPU propia y de hijos, RSS, espera de cola, etapas internas, intentos, `seg_ahorrados` en aciertos de caché) además de lo que ya había (`segundos`, `cache`, `procedencia.entradas_sha256`). La corrida lleva `perfil_corrida` (pared acumulada, tiempo de pasos descartados por rollback). |
-| `agentcad/perfil.py` + `agentcad perfilar` | Informe corto (tabla por tiempo, cuellos, % por bloque, etapas, caché) en pantalla + `build/perfiles/*.json` y `.md`; comparación entre corridas. |
+| `cadwitness/perfil.py` + `cadwitness perfilar` | Informe corto (tabla por tiempo, cuellos, % por bloque, etapas, caché) en pantalla + `build/perfiles/*.json` y `.md`; comparación entre corridas. |
 | Bloque `perfilar_pipeline` | Lo mismo para un agente: cifras y rutas, sin logs. Ligero, cacheable (la clave sigue al diario), con unidades `s`, `MiB`, `fraccion`. |
 | FEM | Etapas `fem_nodos`, `fem_ensamblado`, `fem_reduccion`, `fem_factorizacion` (con `metodo` y `relleno`), `fem_ordenacion_nd`, `fem_resolucion`, `fem_tensiones`, `voxelizar_triangulos`, `voxelizar_stl`; también `geom_*`, `imprimibilidad_*` e `interferencia_booleana`. |
 
 ## Configuración
 
-Orden de prioridad: `instr.configurar(...)` > variable de entorno > `[instrumentacion]` de `agentcad.toml` > defecto (activa, memoria por muestreo cada 50 ms).
+Orden de prioridad: `instr.configurar(...)` > variable de entorno > `[instrumentacion]` de `cadwitness.toml` > defecto (activa, memoria por muestreo cada 50 ms).
 
 ```toml
 [instrumentacion]
@@ -23,16 +23,16 @@ memoria = "muestreo"     # muestreo | basica | tracemalloc | no
 intervalo_ms = 50
 ```
 
-Variables: `AGENTCAD_INSTR=0|1`, `AGENTCAD_INSTR_MEMORIA`, `AGENTCAD_INSTR_INTERVALO_MS`. Desactivada, el diario queda como en 0.3.0 (sin `perfil` ni `perfil_corrida`) y una etapa es un `with` sobre un objeto nulo.
+Variables: `CADWITNESS_INSTR=0|1`, `CADWITNESS_INSTR_MEMORIA`, `CADWITNESS_INSTR_INTERVALO_MS`. Desactivada, el diario queda como en 0.3.0 (sin `perfil` ni `perfil_corrida`) y una etapa es un `with` sobre un objeto nulo.
 
 ## Uso
 
 ```bash
-agentcad perfilar <pipeline> <corrida> [--raiz R] [--top N] [--json]      # tabla corta + rutas (con --json, solo cifras y rutas)
-agentcad perfilar <pipeline> --comparar R1 R2                              # o --comparar pipeline:R1 pipeline:R2
+cadwitness perfilar <pipeline> <corrida> [--raiz R] [--top N] [--json]      # tabla corta + rutas (con --json, solo cifras y rutas)
+cadwitness perfilar <pipeline> --comparar R1 R2                              # o --comparar pipeline:R1 pipeline:R2
 ```
 
-Códigos de salida: 0 bien, 2 diario inexistente o uso incorrecto. Salidas: `build/perfiles/<pipeline>.<corrida>.perfil.{json,md}` y `build/perfiles/<pipeline>.<R1>_vs_<R2>.comparacion.{json,md}` (el JSON del informe es `agentcad.perfil/1`).
+Códigos de salida: 0 bien, 2 diario inexistente o uso incorrecto. Salidas: `build/perfiles/<pipeline>.<corrida>.perfil.{json,md}` y `build/perfiles/<pipeline>.<R1>_vs_<R2>.comparacion.{json,md}` (el JSON del informe es `cadwitness.perfil/1`).
 Guía para un proyecto nuevo: [`perfilar_proyecto.md`](perfilar_proyecto.md).
 
 ## Sobrecoste medido (`python -m validacion.sobrecoste_instr`, `validacion/sobrecoste_instr.json`)
@@ -65,7 +65,7 @@ Con `memoria = "tracemalloc"` el programa observado puede ir varias veces más l
 
 ## Factorización con disección anidada (fastlu) en este repositorio
 
-`agentcad/fastlu.py` (ordenación por disección anidada con BFS, solo numpy/scipy) **ya estaba portado** desde el proyecto de origen (activo por defecto en `evaluate_structure`, `benchmarks` y `validacion`; `AGENTCAD_FASTLU=0` lo desactiva, `AGENTCAD_FASTLU_MIN`
+`cadwitness/fastlu.py` (ordenación por disección anidada con BFS, solo numpy/scipy) **ya estaba portado** desde el proyecto de origen (activo por defecto en `evaluate_structure`, `benchmarks` y `validacion`; `CADWITNESS_FASTLU=0` lo desactiva, `CADWITNESS_FASTLU_MIN`
 = 20000 gdl por defecto). Lo que faltaba y se añadió: instrumentación de etapas, **pruebas de equivalencia** (`tests/test_fastlu.py`) y la medida en los casos de `validacion/`.
 
 **Equivalencia numérica (tolerancia declarada).** La solución con ND coincide con la de COLAMD hasta **1e-8** en norma relativa y su residuo relativo es <= 1e-10 (pruebas); en los 8 casos de validación el resultado del caso difiere entre `base` y `nd` en <= 1,1e-11 relativo. Cualquier permutación da la misma solución exacta: solo cambia el redondeo.
@@ -93,6 +93,6 @@ prismática de 60x12x12 con huecos (29.835 gdl, prueba `tests/test_fastlu.py`) N
 - La memoria es RSS del proceso, no por estructura de datos; el muestreo no ve picos más cortos que `intervalo_ms` salvo que el máximo del núcleo crezca; `tracemalloc` no ve código nativo.
 - El tiempo entre pasos (escritura del diario) no está en ningún paso; `perfil_corrida.seg_correr` da la pared total de la corrida.
 - Los pasos reintentados suman sus intentos previos en `seg_reintentos`; los descartados por rollback se cuentan aparte, no en el total.
-- Un bloque que ejecuta otro intérprete solo aporta etapas si ese intérprete importa `agentcad.instr` con la instrumentación activa (si no: su CPU y su pico máximo).
+- Un bloque que ejecuta otro intérprete solo aporta etapas si ese intérprete importa `cadwitness.instr` con la instrumentación activa (si no: su CPU y su pico máximo).
 - Los tiempos simulados (`--simulado`) son los de la lógica sobre un modelo sintético.
 - Los tiempos de pared de una máquina compartida son ruidosos: la comparación declara «sin cambio» por debajo de max(0,05 s, 10 %), y aun así una mejora pequeña debe repetirse.

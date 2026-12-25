@@ -1,7 +1,7 @@
 """Escenarios Gherkin (español) de pipelines con el ejecutor propio; cada escenario es un subTest."""
 import unittest
 from pathlib import Path
-from agentcad import bdd_runner as bd
+from cadwitness import bdd_runner as bd
 AQUI = Path(__file__).resolve().parent / 'features' / 'pipelines'
 class Escenarios(unittest.TestCase):
     def test_gherkin_en_español(self):

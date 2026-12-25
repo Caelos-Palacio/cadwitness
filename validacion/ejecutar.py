@@ -1,7 +1,7 @@
 """Ejecuta toda la suite de verificación del FEM voxel y regenera: validacion/resultados.json, validacion/TABLAS.md, validacion/figuras/*.png
-y agentcad/validacion_fem.json (tabla compacta que lee evaluate_structure).
+y cadwitness/validacion_fem.json (tabla compacta que lee evaluate_structure).
 
-    cd <repo> && AGENTCAD_LOCK_HELD=1 flock <lock pesado> python -m validacion.ejecutar
+    cd <repo> && CADWITNESS_LOCK_HELD=1 flock <lock pesado> python -m validacion.ejecutar
 
 Verificado numéricamente contra solución analítica; NO validado físicamente con ensayos (no hay ninguno)."""
 from __future__ import annotations
@@ -94,7 +94,7 @@ def figuras(R, T):
 def main():
     R = ejecutar(); T = tabla_compacta(R)
     (RAIZ / 'validacion' / 'resultados.json').write_text(json.dumps(R, indent=1, ensure_ascii=False), encoding='utf-8')
-    (RAIZ / 'agentcad' / 'validacion_fem.json').write_text(json.dumps(T, indent=1, ensure_ascii=False), encoding='utf-8')
+    (RAIZ / 'cadwitness' / 'validacion_fem.json').write_text(json.dumps(T, indent=1, ensure_ascii=False), encoding='utf-8')
     (RAIZ / 'validacion' / 'TABLAS.md').write_text(tablas_md(R, T), encoding='utf-8')
     figuras(R, T)
     print((RAIZ / 'validacion' / 'TABLAS.md').read_text(encoding='utf-8'))

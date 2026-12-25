@@ -1,7 +1,7 @@
 import json, random, unittest, shutil
 from pathlib import Path
 from tests import fixtures as fx
-from agentcad import lightening as lg, config, geom, describe
+from cadwitness import lightening as lg, config, geom, describe
 from tests._marcas import pesada
 
 @pesada

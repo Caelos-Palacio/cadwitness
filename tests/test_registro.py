@@ -1,12 +1,12 @@
 import json, os, tempfile, unittest
 from pathlib import Path
 from tests import fixtures as fx
-from agentcad import registro as rg, geom
+from cadwitness import registro as rg, geom
 
 class Registro(unittest.TestCase):
     def setUp(self):
-        self.dir = Path(tempfile.mkdtemp(prefix='agentcad-reg-')); os.environ['AGENTCAD_REGISTRO_DIR'] = str(self.dir)
-    def tearDown(self): os.environ.pop('AGENTCAD_REGISTRO_DIR', None)
+        self.dir = Path(tempfile.mkdtemp(prefix='cadwitness-reg-')); os.environ['CADWITNESS_REGISTRO_DIR'] = str(self.dir)
+    def tearDown(self): os.environ.pop('CADWITNESS_REGISTRO_DIR', None)
     def lineas(self): return [json.loads(l) for l in (self.dir / 'registro.jsonl').read_text().splitlines()]
 
     def test_registra_con_hash_parametros_version(self):
@@ -17,7 +17,7 @@ class Registro(unittest.TestCase):
         self.assertEqual(e['nivel_validacion'], 'digital'); self.assertEqual(e['herramienta'], 'check_printability')
         self.assertEqual(e['parametros'], {'paso_mm': 0.24}); self.assertEqual(len(e['hash_entradas']), 64)
         self.assertEqual(e['entradas']['sha256_pieza'], geom.sha256_fichero(ruta))
-        self.assertIn('agentcad', e['version']); self.assertIn('manifold3d', e['version']['librerias'])
+        self.assertIn('cadwitness', e['version']); self.assertIn('manifold3d', e['version']['librerias'])
         self.assertEqual(e['resultado']['veredicto'], 'cumple')
     def test_hash_entradas_determinista_y_sensible(self):
         ruta = fx.cubo(10)

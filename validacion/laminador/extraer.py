@@ -41,10 +41,10 @@ def perfiles(origen):
     raise RuntimeError('PERFIL no encontrado')
 
 def ejecutar_printability(piezas, perf):
-    from agentcad import printability
+    from cadwitness import printability
     out = {}
     with tempfile.TemporaryDirectory() as t:
-        t = Path(t); (t / 'stl').mkdir(); (t / 'agentcad.toml').write_text('[proyecto]\nnombre = "laminador"\n'); os.environ['AGENTCAD_PROYECTO'] = str(t)
+        t = Path(t); (t / 'stl').mkdir(); (t / 'cadwitness.toml').write_text('[proyecto]\nnombre = "laminador"\n'); os.environ['CADWITNESS_PROYECTO'] = str(t)
         for k, v in piezas.items():
             v['malla'].export(t / 'stl' / f'{k}.stl'); r = printability.check_printability(k, orientacion_deg=[0, 0, 0])      # orientación de la placa; sin soportes
             if r.get('estado') != 'ok': raise RuntimeError(f'{k}: {r}')
@@ -75,7 +75,7 @@ def verdad(origen, geom_raw=None):
     return out
 
 def laminado(origen, piezas, perf):
-    from agentcad import geom
+    from cadwitness import geom
     an = origen / 'build/gcode/analysis'; filas = []
     por_placa = {n: dict(volumen_mm3=0.0, area_mm2=0.0, masa_cad_g=0.0, piezas=0) for n in (1, 2, 3, 4)}
     for k, v in piezas.items():

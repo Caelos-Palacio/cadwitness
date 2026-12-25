@@ -5,7 +5,7 @@ build/
 dist/
 .venv/
 venv/
-# salidas de agentcad (nunca se versionan: telemetría, copias de trabajo, cobertura generada)
+# salidas de cadwitness (nunca se versionan: telemetría, copias de trabajo, cobertura generada)
 registro/
 trabajo/
 cobertura.json

@@ -1,8 +1,8 @@
 """Prueba de contrato del bloque puerta_masa + comportamiento sobre la copia simulada (masa frente a la base)."""
 import unittest
 from tests.bloques import contrato
-from agentcad import pipeline as pl
-from agentcad.bloques import aplicar_params, build
+from cadwitness import pipeline as pl
+from cadwitness.bloques import aplicar_params, build
 
 class Contrato(contrato.ContratoBloque):
     NOMBRE = 'puerta_masa'

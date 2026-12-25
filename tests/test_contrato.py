@@ -1,7 +1,7 @@
 """R3 contrato: cada herramienta tiene esquema JSON de entrada y salida, rechaza argumentos inválidos y sus salidas reales validan."""
 import json, unittest
 from tests import fixtures as fx
-from agentcad import tools, schema
+from cadwitness import tools, schema
 from tests._marcas import pesada
 
 @pesada
@@ -48,7 +48,7 @@ class R4DigitalNoFisico(unittest.TestCase):
             for v in o: self.recorre(v, hallazgos)
     def test_ninguna_herramienta_emite_fisico(self):
         import os, tempfile
-        os.environ['AGENTCAD_REGISTRO_DIR'] = tempfile.mkdtemp()
+        os.environ['CADWITNESS_REGISTRO_DIR'] = tempfile.mkdtemp()
         ruta = fx.placa_con_pilares(nombre='placa_r4.stl')
         llamadas = [('describe_part', {'part': ruta, 'radio_vecinas_mm': 0}), ('check_interference', {'part': ruta}), ('check_printability', {'part': ruta}),
                     ('evaluate_structure', {'part': ruta}), ('apply_hex_lightening', {'part': ruta, 'd': 6, 'rib': 2, 'keep': 2, 'comprobar': False}),
@@ -59,7 +59,7 @@ class R4DigitalNoFisico(unittest.TestCase):
             out = tools.llamar_directo(n, a); h = []; self.recorre(out, h)
             self.assertNotIn('fisico', h, n); self.assertNotIn('fisico', json.dumps(out).lower().replace('"fisico"', 'X') if False else h)
             if out.get('estado') == 'ok': self.assertTrue(h and all(x == 'digital' for x in h), (n, h))
-        os.environ.pop('AGENTCAD_REGISTRO_DIR')
+        os.environ.pop('CADWITNESS_REGISTRO_DIR')
     def test_el_esquema_de_salida_prohibe_fisico_salvo_en_record_result(self):
         for n, t in tools.TOOLS.items():
             s = json.dumps(t['outputSchema'])

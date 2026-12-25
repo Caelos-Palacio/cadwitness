@@ -1,4 +1,4 @@
-"""Pruebas del analizador de gcode genérico (agentcad.gcode.analyze), portadas del analizador determinista del proyecto de origen (16 pruebas) más las de tolerancia
+"""Pruebas del analizador de gcode genérico (cadwitness.gcode.analyze), portadas del analizador determinista del proyecto de origen (16 pruebas) más las de tolerancia
 a Orca/Prusa. El gcode es SINTÉTICO, generado por código (todo digital: ninguna prueba toca una impresora ni un laminador).
 
 Convenciones del gcode sintético:
@@ -9,7 +9,7 @@ Convenciones del gcode sintético:
 import math
 import unittest
 
-from agentcad.gcode import analyze
+from cadwitness.gcode import analyze
 
 
 OBJ = "pieza_1_id_0_copy_0"

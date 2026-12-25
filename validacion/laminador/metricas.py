@@ -8,7 +8,7 @@ Todo es DIGITAL. «Verdad» aquí NO es una medida física: es lo que el analiza
 import json
 from pathlib import Path
 import numpy as np
-from agentcad import calibracion
+from cadwitness import calibracion
 
 AQUI = Path(__file__).resolve().parent
 IMPRESORAS = ('kobra_x', 'kobra_3', 'kobra_2_neo')
@@ -41,9 +41,9 @@ def comparar(printability, verdad):
     for u in BARRIDO_VOLADIZO:
         p = {k: printability[k]['voladizo_fraccion'] > u for k in pz}
         barrido[str(u)] = dict(A={k: v for k, v in matriz(p, vA['voladizos']).items() if k in ('tp', 'fp', 'fn', 'tn')}, B={k: v for k, v in matriz(p, vB['voladizos']).items() if k in ('tp', 'fp', 'fn', 'tn')})
-    conteo = [dict(pieza=k, agentcad=printability[k]['islas'], rebanado=verdad[k]['A']['islas'], gcode_reales=max(verdad[k]['B'][p]['islas'] for p in IMPRESORAS)) for k in pz
+    conteo = [dict(pieza=k, cadwitness=printability[k]['islas'], rebanado=verdad[k]['A']['islas'], gcode_reales=max(verdad[k]['B'][p]['islas'] for p in IMPRESORAS)) for k in pz
               if printability[k]['islas'] or verdad[k]['A']['islas']]
-    luz = [dict(pieza=k, agentcad_mm=printability[k]['luz_puente_mm'], rebanado_mm=verdad[k]['A']['luz_max_mm'], error_rel=(printability[k]['luz_puente_mm'] - verdad[k]['A']['luz_max_mm']) / verdad[k]['A']['luz_max_mm'])
+    luz = [dict(pieza=k, cadwitness_mm=printability[k]['luz_puente_mm'], rebanado_mm=verdad[k]['A']['luz_max_mm'], error_rel=(printability[k]['luz_puente_mm'] - verdad[k]['A']['luz_max_mm']) / verdad[k]['A']['luz_max_mm'])
            for k in pz if verdad[k]['A']['luz_max_mm']]
     return dict(categorias=out, barrido_voladizo=barrido, islas_conteo=conteo, luz_puente=luz)
 
@@ -92,30 +92,30 @@ def informe(c, mt, pr, ver):
         for v in 'AB':
             m = d[v]; L.append(f'| {nombres[cat]} | {v} | {m["tp"]} | {m["fp"]} | {m["fn"]} | {m["tn"]} | {pct(m["precision"], 0).replace("+", "")} | {pct(m["sensibilidad"], 0).replace("+", "")} |')
     L += ['', 'Total por categoría: 16 piezas. Con 16 piezas y pocos positivos, un solo acierto o fallo mueve la sensibilidad más de 10 puntos: son cifras descriptivas de este caso, no tasas generales.', '',
-          '### Por pieza (clase frente a A / frente a B; vacío = TN en ambas)', '', '| Pieza | Islas A | Puentes A | Puentes B | Voladizos A | Voladizos B | agentcad: islas, luz (mm), fracción voladizo |', '|---|---|---|---|---|---|---|']
+          '### Por pieza (clase frente a A / frente a B; vacío = TN en ambas)', '', '| Pieza | Islas A | Puentes A | Puentes B | Voladizos A | Voladizos B | cadwitness: islas, luz (mm), fracción voladizo |', '|---|---|---|---|---|---|---|']
     for k in sorted(ver):
         cl = lambda cat, v: c['categorias'][cat][v]['clases'][k]
         celdas = [cl('islas', 'A'), cl('puentes_largos', 'A'), cl('puentes_largos', 'B'), cl('voladizos', 'A'), cl('voladizos', 'B')]
         L.append(f'| `{k}` | ' + ' | '.join('' if x == 'TN' else x for x in celdas) + f' | {pr[k]["islas"]}, {f1(pr[k]["luz_puente_mm"])}, {f1(pr[k]["voladizo_fraccion"], 3)} |')
     L += ['', '### Lo que dicen los casos concretos', '']
-    L += ['- **Islas**: ' + '; '.join(f'`{x["pieza"]}` agentcad {x["agentcad"]} / rebanado {x["rebanado"]}' for x in c['islas_conteo']) + '. El gcode no tiene islas de diseño sin cubrir en ninguna impresora (el laminador las apoya con soporte o puente), por eso frente a B las islas predichas cuentan como FP: no es un fallo de agentcad, es lo que `check_printability` avisa sin conocer los soportes.',
-          '- **Diferencias de umbral comprobadas a mano** (no se reproducen en las pruebas porque cada voxelización tarda decenas de segundos): la isla de `palm` desaparece con `umbrales={"isla_min_mm2": 1.0}` (el analizador de gcode descarta islas < 1,0 mm2; el valor por defecto de agentcad es 0,5), así que ese FP es de umbral, no de geometría. '
+    L += ['- **Islas**: ' + '; '.join(f'`{x["pieza"]}` cadwitness {x["cadwitness"]} / rebanado {x["rebanado"]}' for x in c['islas_conteo']) + '. El gcode no tiene islas de diseño sin cubrir en ninguna impresora (el laminador las apoya con soporte o puente), por eso frente a B las islas predichas cuentan como FP: no es un fallo de cadwitness, es lo que `check_printability` avisa sin conocer los soportes.',
+          '- **Diferencias de umbral comprobadas a mano** (no se reproducen en las pruebas porque cada voxelización tarda decenas de segundos): la isla de `palm` desaparece con `umbrales={"isla_min_mm2": 1.0}` (el analizador de gcode descarta islas < 1,0 mm2; el valor por defecto de cadwitness es 0,5), así que ese FP es de umbral, no de geometría. '
           'En `turret_c`, `check_printability` voxeliza a 0,41 mm (`resuelve_umbral: false`, pieza de 115 mm) y cuenta 2 islas frente a 1 del rebanado a 0,2 mm; sigue en 2 con `isla_min_mm2=1,0`. No se ha investigado más: con ese paso la tolerancia de contacto es mayor y el resultado es menos fiable.']
-    L += ['- **Luz de puente** (agentcad usa 2 x la distancia máxima al apoyo; el rebanado usa lo mismo con otra rejilla): ' + '; '.join(f'`{x["pieza"]}` {f1(x["agentcad_mm"])} frente a {f1(x["rebanado_mm"])} mm ({pct(x["error_rel"], 0)})' for x in c['luz_puente']) + '.']
+    L += ['- **Luz de puente** (cadwitness usa 2 x la distancia máxima al apoyo; el rebanado usa lo mismo con otra rejilla): ' + '; '.join(f'`{x["pieza"]}` {f1(x["cadwitness_mm"])} frente a {f1(x["rebanado_mm"])} mm ({pct(x["error_rel"], 0)})' for x in c['luz_puente']) + '.']
     L += ['', '### Sensibilidad del umbral de voladizo (exploratorio, **no** se cambia el valor por defecto)', '', '| Umbral de fracción | A: TP/FP/FN/TN | B: TP/FP/FN/TN |', '|---|---|---|']
     for u, d in c['barrido_voladizo'].items():
         a, b = d['A'], d['B']; L.append(f'| {u.replace(".", ",")} | {a["tp"]}/{a["fp"]}/{a["fn"]}/{a["tn"]} | {b["tp"]}/{b["fp"]}/{b["fn"]}/{b["tn"]} |')
     L += ['', 'Elegir el umbral mirando estas mismas 16 piezas sería ajustar a los datos de prueba; la tabla solo enseña cuánto depende el resultado del 2 % (una fracción del **área total** de la pieza no ve voladizos locales en piezas grandes).', '',
-          '## 2. Masa y tiempo', '', f'Estimador de masa de agentcad (`geom.masa_g`: cáscara = área x perímetros x 0,45 mm + relleno, con los perímetros y el relleno de cada pieza; sin soportes, sin capas superiores/inferiores) sobre las 25 piezas de las 4 placas: **{f1(mt["masa_cad_total_g"])} g**. Cifras citadas del proyecto de origen: 449,8 g (brazo sin accesorios, `build/STATUS.md`) y 464 g (`docs/IMPRESION.md`, 25 piezas sin soportes).', '',
-          '| Impresora | Tiempo total (4 placas) | Filamento (laminador, con soportes) | frente a 449,8 g | frente a 464 g | frente al estimador de agentcad |', '|---|---:|---:|---:|---:|---:|']
+          '## 2. Masa y tiempo', '', f'Estimador de masa de cadwitness (`geom.masa_g`: cáscara = área x perímetros x 0,45 mm + relleno, con los perímetros y el relleno de cada pieza; sin soportes, sin capas superiores/inferiores) sobre las 25 piezas de las 4 placas: **{f1(mt["masa_cad_total_g"])} g**. Cifras citadas del proyecto de origen: 449,8 g (brazo sin accesorios, `build/STATUS.md`) y 464 g (`docs/IMPRESION.md`, 25 piezas sin soportes).', '',
+          '| Impresora | Tiempo total (4 placas) | Filamento (laminador, con soportes) | frente a 449,8 g | frente a 464 g | frente al estimador de cadwitness |', '|---|---:|---:|---:|---:|---:|']
     for p, d in mt['por_impresora'].items():
         L.append(f'| {p} | {hms(d["tiempo_s"])} | {f1(d["filamento_g"])} g | {pct(d["desvio_frente_449_8"])} | {pct(d["desvio_frente_464"])} | {pct(d["desvio_frente_cad"])} |')
-    L += ['', 'Por placa (tiempo del laminador en modo normal; masa del estimador de agentcad con los perímetros y el relleno de cada pieza):', '', '| Placa | Piezas | Estimador agentcad | ' + ' | '.join(f'{p}: tiempo / g' for p in IMPRESORAS) + ' |', '|---|--:|--:|' + '--:|' * len(IMPRESORAS)]
+    L += ['', 'Por placa (tiempo del laminador en modo normal; masa del estimador de cadwitness con los perímetros y el relleno de cada pieza):', '', '| Placa | Piezas | Estimador cadwitness | ' + ' | '.join(f'{p}: tiempo / g' for p in IMPRESORAS) + ' |', '|---|--:|--:|' + '--:|' * len(IMPRESORAS)]
     for n in sorted(mt['masa_cad_por_placa_g']):
         celdas = [next(f for f in mt['por_impresora'][p]['filas'] if str(f['placa']) == n) for p in IMPRESORAS]
         L.append(f'| {n} | {mt["piezas_por_placa"][n]} | {f1(mt["masa_cad_por_placa_g"][n])} g | ' + ' | '.join(f'{hms(f["t"])} / {f1(f["g"])} g' for f in celdas) + ' |')
     L += ['', 'El laminador **incluye** soportes, así que la sobrestimación del estimador sin soportes es mayor que la que muestran estas cifras. Causa probable (no demostrada): el estimador supone cáscara maciza de `walls` perímetros sobre toda el área, y Arachne/gyroid con ancho de línea 0,45 gasta menos.', '',
-          '### Modelo simple: filamento ≈ r x masa_cad, tiempo ≈ s x masa_cad (una razón por impresora)', '', 'Ajuste por error relativo (`agentcad.calibracion`); validación cruzada **dejando fuera una placa entera** (4 pliegues, 3 puntos de entrenamiento por impresora). Error = (predicho - laminador) / laminador.', '',
+          '### Modelo simple: filamento ≈ r x masa_cad, tiempo ≈ s x masa_cad (una razón por impresora)', '', 'Ajuste por error relativo (`cadwitness.calibracion`); validación cruzada **dejando fuera una placa entera** (4 pliegues, 3 puntos de entrenamiento por impresora). Error = (predicho - laminador) / laminador.', '',
           '| Impresora | r filamento | MAPE / máx. (CV) | s tiempo (s por g_cad) | MAPE / máx. (CV) |', '|---|---:|---:|---:|---:|']
     for p, d in mt['por_impresora'].items():
         a, b = d['filamento'], d['tiempo']; L.append(f'| {p} | {f1(a["razon"], 3)} | {pct(a["cv"]["mape"]).replace("+", "")} / {pct(a["cv"]["max_abs"]).replace("+", "")} | {f1(b["s_por_g_cad"], 1)} | {pct(b["cv"]["mape"]).replace("+", "")} / {pct(b["cv"]["max_abs"]).replace("+", "")} |')
@@ -127,7 +127,7 @@ def informe(c, mt, pr, ver):
     L += [f'| {n} | {pct(m["mape"]).replace("+", "")} | {pct(m["max_abs"]).replace("+", "")} |' for n, m in mt['modelos_alternativos'].items()]
     L += ['', '**¿Es fiable?** No lo suficiente para decidir nada. Son 4 geometrías distintas (las 12 combinaciones repiten esas 4: validar dejando fuera una combinación sola sería optimista porque la misma placa estaría en el entrenamiento), una sola familia de piezas, un solo material y un solo perfil de laminado. '
           'La placa 1 (con soportes de árbol) sale infraestimada en tiempo y filamento y la 2 sobrestimada en todas las impresoras (no se ha investigado por qué). Los modelos con más parámetros de la tabla anterior **empeoran** la validación cruzada porque tienen tantos parámetros como placas de entrenamiento. '
-          'El único resultado sostenible es una razón por impresora con la banda de error de la tabla, válida para piezas parecidas, y debe recalibrarse con tus propios laminados (`agentcad.calibracion.calibrar`).', '']
+          'El único resultado sostenible es una razón por impresora con la banda de error de la tabla, válida para piezas parecidas, y debe recalibrarse con tus propios laminados (`cadwitness.calibracion.calibrar`).', '']
     return '\n'.join(L)
 
 def main():

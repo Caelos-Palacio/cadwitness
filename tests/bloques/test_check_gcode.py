@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest import mock
 from tests.bloques import contrato
 from tests.test_gcode import make_gcode, capa, solid, fill_square
-from agentcad import pipeline as pl
+from cadwitness import pipeline as pl
 
 TOML = '''[gcode]
 perfil = "demo"
@@ -35,8 +35,8 @@ class Contrato(contrato.ContratoBloque):
 
 class Real(unittest.TestCase):
     def setUp(self):
-        self.t = tempfile.TemporaryDirectory(); self.addCleanup(self.t.cleanup); self.r = Path(self.t.name); (self.r / 'agentcad.toml').write_text(TOML)
-        (self.r / 'gcode').mkdir(); env = mock.patch.dict(os.environ, {'AGENTCAD_PROYECTO': str(self.r), 'AGENTCAD_LOCK_HELD': '1', 'AGENTCAD_TRABAJO_DIR': str(self.r / 'trabajo')}); env.start(); self.addCleanup(env.stop)
+        self.t = tempfile.TemporaryDirectory(); self.addCleanup(self.t.cleanup); self.r = Path(self.t.name); (self.r / 'cadwitness.toml').write_text(TOML)
+        (self.r / 'gcode').mkdir(); env = mock.patch.dict(os.environ, {'CADWITNESS_PROYECTO': str(self.r), 'CADWITNESS_LOCK_HELD': '1', 'CADWITNESS_TRABAJO_DIR': str(self.r / 'trabajo')}); env.start(); self.addCleanup(env.stop)
         self.ctx = dict(raiz=str(self.r))
     def escribir(self, nombre, gc): (self.r / 'gcode' / nombre).write_text(gc); return f'gcode/{nombre}'
     def correr(self, archivo, **kw): return pl.ejecutar_bloque('check_gcode', dict(archivo=archivo, **kw), self.ctx)
@@ -82,8 +82,8 @@ class Ejemplo(unittest.TestCase):
         import importlib.util
         sp = importlib.util.spec_from_file_location('generar_gcode_ej', self.RAIZ / 'generar_gcode.py'); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
         self.assertEqual(m.generar(), m.generar()); self.assertLess(len(m.generar()), 100_000)
-        with tempfile.TemporaryDirectory() as t, mock.patch.dict(os.environ, {'AGENTCAD_LOCK_HELD': '1'}):
-            (Path(t) / 'agentcad.toml').write_text((self.RAIZ / 'agentcad.toml').read_text()); (Path(t) / 'g.gcode').write_text(m.generar())
+        with tempfile.TemporaryDirectory() as t, mock.patch.dict(os.environ, {'CADWITNESS_LOCK_HELD': '1'}):
+            (Path(t) / 'cadwitness.toml').write_text((self.RAIZ / 'cadwitness.toml').read_text()); (Path(t) / 'g.gcode').write_text(m.generar())
             r = pl.ejecutar_bloque('check_gcode', dict(archivo='g.gcode'), dict(raiz=t))
         self.assertTrue(r['ok']); self.assertEqual((r['islas'], r['puentes_largos'], r['capas']), (0, 1, 6))
     def test_pipeline_de_ejemplo_valida(self):

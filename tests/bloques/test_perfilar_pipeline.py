@@ -3,7 +3,7 @@ import json, unittest
 from pathlib import Path
 from tests.bloques import contrato
 from tests.test_perfil import diario, paso, et
-from agentcad import bloques, cache, pipeline as pl
+from cadwitness import bloques, cache, pipeline as pl
 
 def escribir(raiz, d):
     f = pl.ruta_diario(raiz, d['nombre'], d['corrida']); f.parent.mkdir(parents=True, exist_ok=True); f.write_text(json.dumps(d)); return f
@@ -43,7 +43,7 @@ class Contrato(contrato.ContratoBloque):
     def test_se_puede_usar_como_ultimo_paso_de_un_pipeline_sobre_su_propia_corrida(self):
         from tests.test_pipeline import Falso
         B = bloques.cargar(); f = Falso('fk_t', fn=lambda e, c: (__import__('time').sleep(0.03), {'ok': True})[1]); B['fk_t'] = f; self.addCleanup(B.pop, 'fk_t', None)
-        p = dict(esquema='agentcad.pipeline/1', nombre='autoperfil', descripcion='x', parametros={},
+        p = dict(esquema='cadwitness.pipeline/1', nombre='autoperfil', descripcion='x', parametros={},
                  pasos=[{'id': 'a', 'bloque': 'fk_t'}, {'id': 'b', 'bloque': 'fk_t'}, {'id': 'perfil', 'bloque': 'perfilar_pipeline', 'entradas': {'pipeline': 'autoperfil', 'corrida': '$_corrida'}}])
         self.assertEqual(pl.validar(p), []); d = pl.Ejecutor(p, {}, 'k1', self.p.raiz, simulado=True).correr()
         self.assertEqual(d['estado'], 'ok', d); sal = d['pasos']['perfil']['salidas']; self.assertTrue(sal['ok']); self.assertGreaterEqual(sal['total_s'], 0.05)

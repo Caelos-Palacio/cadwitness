@@ -1,13 +1,15 @@
-# agentcad
+# CADwitness
 
 **Una capa de verificación determinista para que agentes de IA organicen, analicen, entiendan y prueben diseños 3D (OpenSCAD/STL) frente a especificaciones, y los optimicen y cambien con código.**
 
 **English:** [README.md](README.md)
 
-![agentcad en acción](docs/media/demo.gif)
+![cadwitness en acción](docs/media/demo.gif)
 
-> Capa de verificación **determinista y honesta** para agentes de IA que modifican diseños 3D imprimibles. Alpha (0.3.0), MIT. Los nombres de la API (bloques, campos, mensajes) están en español; el README en inglés los glosa.
+> Capa de verificación **determinista y honesta** para agentes de IA que modifican diseños 3D imprimibles. Alpha (0.4.1), MIT. Los nombres de la API (bloques, campos, mensajes) están en español; el README en inglés los glosa.
 > Lista honesta de defectos conocidos: [`LIMITACIONES.es.md`](LIMITACIONES.es.md). *Regenerar el GIF:* `python docs/media/demo.py`.
+
+> **Antes se llamaba `agentcad`.** Para migrar, renombra `agentcad.toml` a `cadwitness.toml` y las variables `AGENTCAD_*` a `CADWITNESS_*`.
 
 ## Por qué
 
@@ -23,7 +25,7 @@ Un agente que modifica un diseño necesita comprobarlo en el bucle, y necesita q
 | Capa | Contenido |
 |---|---|
 | Herramientas (MCP/CLI/Python) | `describe_part`, `check_interference`, `check_printability`, `evaluate_structure`, `apply_hex_lightening`, `check_spec`, `record_result`, `verify_registro` |
-| Spec-as-code | `agentcad/spec_schema.json` (JSON Schema), `check_spec_file`, pruebas derivadas de cada spec (`python -m agentcad.spec_tests`) |
+| Spec-as-code | `cadwitness/spec_schema.json` (JSON Schema), `check_spec_file`, pruebas derivadas de cada spec (`python -m cadwitness.spec_tests`) |
 | Bloques | 16 bloques componibles con `MANIFIESTO` tipado y catálogo de una línea por bloque |
 | Pipelines | JSON declarativo, dry-run (`validar`), ejecución con diario/checkpoints/reanudación, modo simulado |
 | Metodología | SDD, TDD y BDD en español (`docs/SDD.md`, escenarios Gherkin con ejecutor propio), medidor de cobertura propio |
@@ -33,61 +35,61 @@ Un agente que modifica un diseño necesita comprobarlo en el bucle, y necesita q
 Requiere Python >= 3.12 (probado con 3.14) y estas dependencias, que `pip` instalará: numpy, scipy, trimesh, manifold3d, python-fcl, matplotlib y pillow. OpenSCAD es **opcional**.
 
 ```bash
-git clone https://github.com/Caelos-Palacio/agentcad && cd agentcad
+git clone https://github.com/Caelos-Palacio/cadwitness && cd cadwitness
 python -m venv .venv && . .venv/bin/activate
 python -m pip install -e .
 ```
 
-Sin instalar nada (por ejemplo, con un venv que ya tenga las dependencias): `PYTHONPATH=<ruta al repo> python -m agentcad ...`.
+Sin instalar nada (por ejemplo, con un venv que ya tenga las dependencias): `PYTHONPATH=<ruta al repo> python -m cadwitness ...`.
 
 ## Inicio rápido (con el ejemplo incluido)
 
 `ejemplos/soporte_simple/` es un proyecto autocontenido: una placa de 60x40x3 mm con 4 taladros, pilares y ventanas hexagonales, y un bloque vecino. Los STL se generan con
-manifold3d (`generar_stl.py`); no hace falta OpenSCAD. Su `agentcad.toml` declara rutas, perfil de impresión, poses y un modelo de carga.
+manifold3d (`generar_stl.py`); no hace falta OpenSCAD. Su `cadwitness.toml` declara rutas, perfil de impresión, poses y un modelo de carga.
 
 ```bash
 cd ejemplos/soporte_simple
 
-agentcad catalogo                                              # lo único que un agente debe leer: una línea por bloque
-agentcad ayuda puerta_pared_min                                # contrato completo de un bloque
-agentcad bloque puerta_pared_min --entradas '{"pieza":"placa_soporte"}'
+cadwitness catalogo                                              # lo único que un agente debe leer: una línea por bloque
+cadwitness ayuda puerta_pared_min                                # contrato completo de un bloque
+cadwitness bloque puerta_pared_min --entradas '{"pieza":"placa_soporte"}'
 # {"ok": true, "pared_min_mm": 1.4736, "veredicto": "cumple", "preexistente": false, "vertical_no_resuelto": false}
 
-agentcad validar revisar_pieza --params '{"pieza":"placa_soporte"}'      # dry-run: esquema, tipos, encaje salidas->entradas
-AGENTCAD_PERMITIR_REAL=1 agentcad ejecutar revisar_pieza \
+cadwitness validar revisar_pieza --params '{"pieza":"placa_soporte"}'      # dry-run: esquema, tipos, encaje salidas->entradas
+CADWITNESS_PERMITIR_REAL=1 cadwitness ejecutar revisar_pieza \
     --params '{"pieza":"placa_soporte"}' --corrida demo --real --primer-plano   # build + puertas + informe
-agentcad estado revisar_pieza demo
+cadwitness estado revisar_pieza demo
 
-python -m agentcad.demo_agente                                 # un «agente» (guion sin LLM) aligera la placa usando solo las herramientas MCP
+python -m cadwitness.demo_agente                                 # un «agente» (guion sin LLM) aligera la placa usando solo las herramientas MCP
 ```
 
 Las herramientas también se pueden llamar desde Python:
 
 ```python
-from agentcad import describe, interference, printability, structure
+from cadwitness import describe, interference, printability, structure
 describe.describe_part('placa_soporte')            # bbox, volumen, masa estimada, agujeros, vecinas...
 interference.check_interference('placa_soporte', pose='girado')    # veredicto: 'interfiere' con 13,8 mm3 frente al bloque vecino
 printability.check_printability('placa_soporte')   # pared mínima, voladizos, islas, puentes
 structure.evaluate_structure('placa_soporte', fidelity=0.8)        # margen según el modelo declarado; 'no_validado' si no lo hay
 ```
 
-## Configuración del proyecto: `agentcad.toml`
+## Configuración del proyecto: `cadwitness.toml`
 
-agentcad no conoce tu diseño: lo describes en un archivo `agentcad.toml` en la raíz de tu proyecto (o `AGENTCAD_PROYECTO=<ruta>`). Todo es opcional y tiene un defecto. Ver el del ejemplo,
+cadwitness no conoce tu diseño: lo describes en un archivo `cadwitness.toml` en la raíz de tu proyecto (o `CADWITNESS_PROYECTO=<ruta>`). Todo es opcional y tiene un defecto. Ver el del ejemplo,
 que está comentado. Secciones: `[rutas]` (carpetas de STL, ensamblaje, specs, registro, trabajo, params), `[bases]` (líneas base: `part = "linea_base:placa"`), `[build]` (comando argv),
 `[material]`, `[impresion.<pieza>]` (walls, infill, rot, support, support_regiones, layer), `[poses.<nombre>]`, `[interferencia]` (exentos, categorías excluidas), `[respaldo]`, `[estructura.<pieza>]` (modelo de carga).
-Variables de entorno: `AGENTCAD_LOCK` (cola de tareas pesadas; por defecto `~/.cache/agentcad/heavy.lock`), `AGENTCAD_PYTHON`, `AGENTCAD_REGISTRO_DIR`, `AGENTCAD_TRABAJO_DIR`.
+Variables de entorno: `CADWITNESS_LOCK` (cola de tareas pesadas; por defecto `~/.cache/cadwitness/heavy.lock`), `CADWITNESS_PYTHON`, `CADWITNESS_REGISTRO_DIR`, `CADWITNESS_TRABAJO_DIR`.
 
 El **ensamblaje** (`assembly.json`) es un JSON: `parts: [{id, file, matrix (4x4 en columnas), group, category, printable}]` y `joints: [{id, pivot, axis, groups|parts}]`; las rutas `file` son relativas a la raíz.
 
 ## Catálogo de bloques
 
 ```
-$ agentcad catalogo
+$ cadwitness catalogo
 # bloque [P pesado, D deshacible, C cacheable] entradas(?=opcional) -> salidas | descripción
 aplicar_params [D] config:str pieza:str? -> piezas_activas:arr anteriores:obj | Fija en params.scad los parámetros y el flag de cada pieza elegida (JSON de configuración) y ejecuta sus emisores.
 backup [D] etiqueta:str -> ruta:str ya_existia:bool | Copia parámetros, ensamblaje, STL y los archivos de [respaldo] a build/backup_<etiqueta>/ (idempotente).
-build [P] - -> ok:bool masa_g:num[g] log:str | Ejecuta el comando [build] de agentcad.toml bajo flock y devuelve la masa estimada del conjunto.
+build [P] - -> ok:bool masa_g:num[g] log:str | Ejecuta el comando [build] de cadwitness.toml bajo flock y devuelve la masa estimada del conjunto.
 check_gcode [PC] archivo:str perfil:str? guardar:bool? -> ok:bool errores:int avisos:int capas:int islas:int puentes_largos:int voladizos:int soportes_sin_cama:int fuera_de_cama:int caudal_max:num[mm3/s] z_max:num[mm] masa_g:num[g] mensajes:arr detalle:str | Analiza un gcode: islas flotantes, puentes, voladizos, soportes sin cama, límites de cama/Z, temperaturas, caudal, inicio/fin.
 estimar_impresion [C] masa_g:num[g] perfil:str? -> filamento_g:num[g] filamento_min_g:num[g] filamento_max_g:num[g] tiempo_h:num[h] tiempo_min_h:num[h] tiempo_max_h:num[h] fiable:bool nota:str | Estima filamento y tiempo de impresión desde la masa del CAD con una calibración declarada y su error; sin calibración no da cifras.
 exportar_copia [D] archivos:arr destino:str subcarpeta:str? -> ok:bool copiados:int ya_estaban:int verificados:int tamano_mb:num necesario_mb:num libre_antes_mb:num libre_despues_mb:num destino:str registro:str conflictos:arr mensaje:str | Copia archivos o directorios a un destino ya montado (p. ej. un USB), verifica cada copia byte a byte y deshace solo lo copiado; nunca formatea ni desmonta.
@@ -95,7 +97,7 @@ informe [-] etiqueta:str diario:str filas:arr? extra:arr? -> ruta:str incumplimi
 laminar [PC] placa:str ajustes:obj? perfil:str? salida:str? -> ok:bool gcode:str manifiesto:str tiempo_min:num[min] filamento_g:num[g] capas:int objetos:int intentos:int simulado:bool diagnostico:str | Lamina una placa STL/3MF con un laminador de línea de comandos (Orca/Anycubic): ruta del gcode, resumen corto (tiempo, filamento, capas) y manifiesto con unidades.
 perfilar_pipeline [C] pipeline:str corrida:str top:int? -> ok:bool total_s:num[s] rss_pico_mib:num[MiB] cuello_paso:str cuello_fraccion:num[fraccion] resumen:str ruta_json:str ruta_md:str | Perfila una corrida de pipeline: tiempo, memoria pico y caché por paso, cuello de botella y rutas del informe JSON/Markdown.
 puerta_imprimibilidad [PC] pieza:str base:str? -> ok:bool nuevos_fallos:arr estado:str | Puerta: la pieza no incumple ningún criterio de imprimibilidad que la línea base sí cumpla (pared, voladizos, islas, puentes).
-puerta_interferencia [PC] pieza:str pose:str? conocido_mm3:num[mm3]? -> ok:bool volumen_mm3:num[mm3] estado:str | Puerta: la pieza no interfiere (> 0,1 mm3) con sus vecinas, salvo el volumen conocido declarado (agentcad.check_interference).
+puerta_interferencia [PC] pieza:str pose:str? conocido_mm3:num[mm3]? -> ok:bool volumen_mm3:num[mm3] estado:str | Puerta: la pieza no interfiere (> 0,1 mm3) con sus vecinas, salvo el volumen conocido declarado (cadwitness.check_interference).
 puerta_margen_fem [C] config:str pieza:str -> ok:bool base:num[adimensional] candidato:num[adimensional] incumple_criterio:bool estado:str nota:str | Puerta: el margen FEM de la pieza no es peor que el de la línea base a igual malla; marca el incumplimiento conocido si queda bajo el criterio.
 puerta_masa [-] base_g:num[g] tolerancia_g:num[g]? -> ok:bool masa_g:num[g] delta_g:num[g] | Puerta: la masa estimada del conjunto no supera la de la revisión base (+ tolerancia).
 puerta_pared_min [PC] pieza:str umbral_mm:num[mm]? base:str? -> ok:bool pared_min_mm:num[mm] veredicto:str preexistente:bool vertical_no_resuelto:bool | Puerta: pared mínima imprimible >= umbral, o no peor que la línea base si esta ya incumplía (check_printability).
@@ -108,10 +110,10 @@ las salidas son pequeñas (máx. 4 KB: rutas + cifras) y los datos pesados viaja
 
 ## Componer un pipeline
 
-Un pipeline es un JSON (`agentcad/pipeline_schema.json`). La lista de pasos es una ordenación topológica del DAG: `$paso.salida` solo apunta hacia atrás. Ejemplo mínimo:
+Un pipeline es un JSON (`cadwitness/pipeline_schema.json`). La lista de pasos es una ordenación topológica del DAG: `$paso.salida` solo apunta hacia atrás. Ejemplo mínimo:
 
 ```json
-{"esquema": "agentcad.pipeline/1", "nombre": "mini", "descripcion": "revisa una pieza",
+{"esquema": "cadwitness.pipeline/1", "nombre": "mini", "descripcion": "revisa una pieza",
  "parametros": {"pieza": {"type": "string"}},
  "pasos": [
   {"id": "construir", "bloque": "build", "en_fallo": "reintentar"},
@@ -121,29 +123,29 @@ Un pipeline es un JSON (`agentcad/pipeline_schema.json`). La lista de pasos es u
 ```
 
 Reglas: `si` (referencia o `{no|y|o|igual|menor}`), `para_cada` + `como`, `en_fallo`: `abortar` (defecto) | `saltar` | `reintentar` | `{accion: reintentar, max}` |
-`{accion: rollback, paso, entradas, repetir_desde, max}` (deshace el paso con el `deshacer` del bloque y repite desde `repetir_desde`). `agentcad validar` hace un dry-run completo
+`{accion: rollback, paso, entradas, repetir_desde, max}` (deshace el paso con el `deshacer` del bloque y repite desde `repetir_desde`). `cadwitness validar` hace un dry-run completo
 (esquema, bloques existentes, tipos de literales y referencias, encaje salidas->entradas, rollback coherente) **antes** de ejecutar nada. Pipelines incluidos: `ejemplos/soporte_simple/pipelines/revisar_pieza.json`
-y `agentcad/pipelines/integrar_variante.json` (aplica variantes por pieza, reconstruye, pasa puertas por pieza con rollback y escribe el informe).
+y `cadwitness/pipelines/integrar_variante.json` (aplica variantes por pieza, reconstruye, pasa puertas por pieza con rollback y escribe el informe).
 
-Diario y checkpoints en `<raiz>/build/pipelines/<pipeline>.<corrida>.json`; `agentcad reanudar` continúa desde el último paso correcto. **Modo simulado** (`--simulado`, `agentcad copia_simulada <dir>`):
+Diario y checkpoints en `<raiz>/build/pipelines/<pipeline>.<corrida>.json`; `cadwitness reanudar` continúa desde el último paso correcto. **Modo simulado** (`--simulado`, `cadwitness copia_simulada <dir>`):
 los bloques pesados leen un modelo sintético `sim.json` para ensayar la lógica de puertas y rollback sin geometría; el informe lo declara y ninguna cifra simulada prueba nada.
-El **modo real** exige `AGENTCAD_PERMITIR_REAL=1` y la raíz real del proyecto.
+El **modo real** exige `CADWITNESS_PERMITIR_REAL=1` y la raíz real del proyecto.
 
 ## Caché, unidades y procedencia
 
 - **Caché por hash de entradas.** Un bloque con `determinista=True` guarda su resultado en `<raiz>/build/cache/<bloque>/<clave>.json`. La clave es el sha256 del bloque (su código y manifiesto), sus entradas, el modo
-  (real/simulado) y una *huella de datos* (los STL, el ensamblaje y `agentcad.toml`). Si algo cambia, se recalcula; si no, el paso del diario marca `cache: "acierto"`. Se cachean también los `ok: false`
-  (igual de deterministas); una excepción nunca. `AGENTCAD_SIN_CACHE=1` la desactiva. Idea tomada de Snakemake/DVC, implementación propia (`agentcad/cache.py`).
+  (real/simulado) y una *huella de datos* (los STL, el ensamblaje y `cadwitness.toml`). Si algo cambia, se recalcula; si no, el paso del diario marca `cache: "acierto"`. Se cachean también los `ok: false`
+  (igual de deterministas); una excepción nunca. `CADWITNESS_SIN_CACHE=1` la desactiva. Idea tomada de Snakemake/DVC, implementación propia (`cadwitness/cache.py`).
 - **Unidades tipadas.** Los campos numéricos de los bloques y los parámetros de pipelines pueden llevar `unidad` (`mm`, `mm3`, `g`, `kg`, `MPa`, `N`, `grados`, `adimensional`...). El dry-run
-  (`agentcad validar`) rechaza conectar una salida con otra magnitud (`mm` -> `g`) y también una unidad distinta de la misma magnitud (`m` -> `mm`: hay que convertir explícitamente; `agentcad.unidades.convertir`).
+  (`cadwitness validar`) rechaza conectar una salida con otra magnitud (`mm` -> `g`) y también una unidad distinta de la misma magnitud (`m` -> `mm`: hay que convertir explícitamente; `cadwitness.unidades.convertir`).
   Un campo sin unidad no se comprueba. No hay conversión implícita.
-- **Procedencia.** Cada salida de herramienta lleva `procedencia` (versión de agentcad y librerías, sha256 del STL, de la spec y de `agentcad.toml`, solver con el hash de su código, commit git del proyecto y de agentcad
-  si existen); también cada línea del registro encadenado por hash (manipularla rompe la cadena) y cada paso del diario de pipelines (sha256 del bloque y de las entradas). `agentcad/procedencia.py`.
+- **Procedencia.** Cada salida de herramienta lleva `procedencia` (versión de cadwitness y librerías, sha256 del STL, de la spec y de `cadwitness.toml`, solver con el hash de su código, commit git del proyecto y de cadwitness
+  si existen); también cada línea del registro encadenado por hash (manipularla rompe la cadena) y cada paso del diario de pipelines (sha256 del bloque y de las entradas). `cadwitness/procedencia.py`.
 
 ## Añadir un bloque (TDD)
 
 ```bash
-agentcad nuevo_bloque mi_bloque     # crea agentcad/bloques/mi_bloque.py (borrador) y tests/bloques/test_mi_bloque.py (prueba de contrato en ROJO)
+cadwitness nuevo_bloque mi_bloque     # crea cadwitness/bloques/mi_bloque.py (borrador) y tests/bloques/test_mi_bloque.py (prueba de contrato en ROJO)
 ```
 
 Un bloque es un módulo con `MANIFIESTO` (valida contra `bloque_schema.json`: nombre, descripción de una línea, entradas/salidas tipadas, precondiciones, efectos, `pesado`, `deshacible`, `honestidad`),
@@ -152,13 +154,13 @@ Un bloque es un módulo con `MANIFIESTO` (valida contra `bloque_schema.json`: no
 
 ## Cómo se integra
 
-agentcad es una **capa** que se coloca sobre lo que ya uses; no sustituye a ningún orquestador ni a ningún solver. Se integra por estas vías, todas incluidas:
+cadwitness es una **capa** que se coloca sobre lo que ya uses; no sustituye a ningún orquestador ni a ningún solver. Se integra por estas vías, todas incluidas:
 
-1. **Servidor MCP por stdio** (JSON-RPC 2.0, un mensaje JSON por línea, sin dependencias externas): `python -m agentcad.server` (o `agentcad-mcp`) desde la raíz del proyecto.
-   Para registrarlo en un cliente MCP (por ejemplo Claude Code): `claude mcp add agentcad -- python -m agentcad.server` con el directorio de trabajo en tu proyecto.
-2. **CLI** (`agentcad ...` o `python -m agentcad ...`): `catalogo`, `ayuda`, `validar`, `ejecutar` (alias `correr`), `reanudar`, `estado`, `bloque`, `nuevo_bloque`, `copia_simulada`. Salida de texto/JSON, códigos de salida 0/1,
+1. **Servidor MCP por stdio** (JSON-RPC 2.0, un mensaje JSON por línea, sin dependencias externas): `python -m cadwitness.server` (o `cadwitness-mcp`) desde la raíz del proyecto.
+   Para registrarlo en un cliente MCP (por ejemplo Claude Code): `claude mcp add cadwitness -- python -m cadwitness.server` con el directorio de trabajo en tu proyecto.
+2. **CLI** (`cadwitness ...` o `python -m cadwitness ...`): `catalogo`, `ayuda`, `validar`, `ejecutar` (alias `correr`), `reanudar`, `estado`, `bloque`, `nuevo_bloque`, `copia_simulada`. Salida de texto/JSON, códigos de salida 0/1,
    así que cualquier orquestador capaz de lanzar un comando (Snakemake, Airflow, Make, CI, un script) puede ejecutar un bloque o un pipeline como un paso más.
-3. **API de Python**: las funciones de `agentcad.describe`, `interference`, `printability`, `structure`, `lightening`, `spec`, `registro` y `pipeline.ejecutar_bloque` devuelven diccionarios JSON-serializables.
+3. **API de Python**: las funciones de `cadwitness.describe`, `interference`, `printability`, `structure`, `lightening`, `spec`, `registro` y `pipeline.ejecutar_bloque` devuelven diccionarios JSON-serializables.
 
 4. **Adaptadores finos** en [`integraciones/`](integraciones/README.md) para ejecutar un bloque o pipeline como regla de **Snakemake**, nodo de **LangGraph** o tarea de **Airflow**. **No están probados con la librería real**
    (no están instaladas aquí): solo con dobles que verifican la lógica del adaptador (entradas, JSON de salida, fallo por puerta en rojo, reanudación).
@@ -170,10 +172,10 @@ Extraído de un brazo robótico impreso en 3D: el flujo de agentes bajó el conj
 
 ## Laminado: `check_gcode`, comparación con el laminador y calibración
 
-- **`check_gcode`** (bloque, núcleo en `agentcad/gcode.py`): analiza un gcode ya laminado (Orca/Prusa-like, comentarios `;TYPE:`) capa a capa y por objeto: islas flotantes, puentes largos, voladizos, soportes que no parten de la cama, límites de cama y Z, temperaturas,
-  velocidad, caudal volumétrico, inicio/fin y filamento. Cama, altura y límites se declaran en `[gcode.perfiles.<nombre>]` de `agentcad.toml`; el ejemplo trae un gcode diminuto **sintético**
+- **`check_gcode`** (bloque, núcleo en `cadwitness/gcode.py`): analiza un gcode ya laminado (Orca/Prusa-like, comentarios `;TYPE:`) capa a capa y por objeto: islas flotantes, puentes largos, voladizos, soportes que no parten de la cama, límites de cama y Z, temperaturas,
+  velocidad, caudal volumétrico, inicio/fin y filamento. Cama, altura y límites se declaran en `[gcode.perfiles.<nombre>]` de `cadwitness.toml`; el ejemplo trae un gcode diminuto **sintético**
   (`python generar_gcode.py`, ignorado por git) y el pipeline `revisar_laminado`. No hay modo físico: `deshacer` no aplica (solo lee) y el modo simulado devuelve cifras sintéticas.
-- **`estimar_impresion`** (bloque): filamento y tiempo desde la masa del CAD con una **razón y un error declarados** en `[calibracion]` (se ajustan con `agentcad.calibracion.calibrar`). Sin calibración no da cifras; con menos de 8 grupos avisa `fiable: false`.
+- **`estimar_impresion`** (bloque): filamento y tiempo desde la masa del CAD con una **razón y un error declarados** en `[calibracion]` (se ajustan con `cadwitness.calibracion.calibrar`). Sin calibración no da cifras; con menos de 8 grupos avisa `fiable: false`.
 - **Datos y honestidad** en [`validacion/laminador/INFORME.md`](validacion/laminador/INFORME.md): 16 piezas de 4 placas del brazo, laminadas con Anycubic Slicer Next para 3 impresoras (los gcodes, 463 MB, no se publican; solo tablas pequeñas). `check_printability`
   frente al rebanado de la STL sin soportes (A) y frente al gcode con soportes del laminador (B), sobre 16 piezas:
 
@@ -194,7 +196,7 @@ Extraído de un brazo robótico impreso en 3D: el flujo de agentes bajó el conj
 - **`laminar`** (`docs/laminado.md`): envuelve un laminador de línea de comandos tipo Orca (probado de verdad solo con Anycubic Slicer Next). Escribe un 3MF por objetos con ajustes por objeto, trabaja sobre una copia del datadir y diagnostica el choque de soportes. Modo simulado con un laminador falso para pruebas y CI. **El remedio de soportes (organic, 5 grados) no resolvió un choque real en la prueba sintética**: está en `LIMITACIONES.es.md`.
 - **`render_gcode` / `render_stl`**: PNG deterministas coloreados por tipo de extrusión y soporte (gcode en streaming, submuestreo acotado).
 - **`exportar_copia`**: copia a un directorio ya montado (p. ej. un USB) y verifica byte a byte; nunca sobrescribe, **nunca formatea, desmonta ni toca particiones**, y su `deshacer` borra solo lo copiado.
-- **Instrumentación** (`docs/instrumentacion.md`, `docs/perfilar_proyecto.md`): tiempo de pared/CPU y memoria pico por etapa y por paso de pipeline, desactivable (`AGENTCAD_INSTR=0`), con sobrecoste medido. `agentcad perfilar <pipeline> <corrida>` y `--comparar`; bloque `perfilar_pipeline`. La disección anidada del FEM mejora la factorización entre un 34 % y un 71 % por encima de ~25.000 gdl y empeora por debajo de ~15.000 (`validacion/RENDIMIENTO_LU.md`; máquina compartida, depende de la geometría).
+- **Instrumentación** (`docs/instrumentacion.md`, `docs/perfilar_proyecto.md`): tiempo de pared/CPU y memoria pico por etapa y por paso de pipeline, desactivable (`CADWITNESS_INSTR=0`), con sobrecoste medido. `cadwitness perfilar <pipeline> <corrida>` y `--comparar`; bloque `perfilar_pipeline`. La disección anidada del FEM mejora la factorización entre un 34 % y un 71 % por encima de ~25.000 gdl y empeora por debajo de ~15.000 (`validacion/RENDIMIENTO_LU.md`; máquina compartida, depende de la geometría).
 
 ## Verificación numérica del solver
 
@@ -226,9 +228,9 @@ diámetro (<= 10 %). `evaluate_structure` usa esa tabla: devuelve `fidelity.erro
 
 ```bash
 python -m unittest discover -s tests -t .                     # suite completa (unas 610 pruebas, ~3 min)
-AGENTCAD_RAPIDAS=1 python -m unittest discover -s tests -t .  # sin las pesadas (FEM, voxelización fina, procesos con límites, aligerado)
-python -m agentcad.bdd_runner tests/features/pipelines --pasos tests/features/pipelines/pasos_pipeline.py   # escenarios Gherkin en español
-python -m agentcad.cobertura --excluir 'tests/*' -- discover -s tests -t .      # cobertura de líneas con sys.monitoring (sin dependencias)
+CADWITNESS_RAPIDAS=1 python -m unittest discover -s tests -t .  # sin las pesadas (FEM, voxelización fina, procesos con límites, aligerado)
+python -m cadwitness.bdd_runner tests/features/pipelines --pasos tests/features/pipelines/pasos_pipeline.py   # escenarios Gherkin en español
+python -m cadwitness.cobertura --excluir 'tests/*' -- discover -s tests -t .      # cobertura de líneas con sys.monitoring (sin dependencias)
 ```
 
 No hace falta pytest ni coverage. Las pruebas trabajan sobre el ejemplo o sobre copias temporales y no escriben en el repositorio. Historial y metodología: `docs/SDD.md`.

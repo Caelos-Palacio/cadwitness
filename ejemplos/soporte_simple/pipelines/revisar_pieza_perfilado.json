@@ -1,5 +1,5 @@
 {
- "esquema": "agentcad.pipeline/1",
+ "esquema": "cadwitness.pipeline/1",
  "nombre": "revisar_pieza_perfilado",
  "descripcion": "revisar_pieza más un último paso que perfila la propia corrida (tiempo, memoria pico, caché y cuello de botella por paso) sin leer logs.",
  "parametros": {

@@ -22,7 +22,7 @@ Total por categoría: 16 piezas. Con 16 piezas y pocos positivos, un solo aciert
 
 ### Por pieza (clase frente a A / frente a B; vacío = TN en ambas)
 
-| Pieza | Islas A | Puentes A | Puentes B | Voladizos A | Voladizos B | agentcad: islas, luz (mm), fracción voladizo |
+| Pieza | Islas A | Puentes A | Puentes B | Voladizos A | Voladizos B | cadwitness: islas, luz (mm), fracción voladizo |
 |---|---|---|---|---|---|---|
 | `axle_cap` |  |  |  |  |  | 0, 0,5, 0,000 |
 | `base_flange` |  |  |  |  |  | 0, 3,0, 0,007 |
@@ -43,9 +43,9 @@ Total por categoría: 16 piezas. Con 16 piezas y pocos positivos, un solo aciert
 
 ### Lo que dicen los casos concretos
 
-- **Islas**: `forearm` agentcad 2 / rebanado 2; `palm` agentcad 1 / rebanado 0; `proximal_phalanx` agentcad 1 / rebanado 1; `turret_c` agentcad 2 / rebanado 1; `upper_arm` agentcad 2 / rebanado 2. El gcode no tiene islas de diseño sin cubrir en ninguna impresora (el laminador las apoya con soporte o puente), por eso frente a B las islas predichas cuentan como FP: no es un fallo de agentcad, es lo que `check_printability` avisa sin conocer los soportes.
-- **Diferencias de umbral comprobadas a mano** (no se reproducen en las pruebas porque cada voxelización tarda decenas de segundos): la isla de `palm` desaparece con `umbrales={"isla_min_mm2": 1.0}` (el analizador de gcode descarta islas < 1,0 mm2; el valor por defecto de agentcad es 0,5), así que ese FP es de umbral, no de geometría. En `turret_c`, `check_printability` voxeliza a 0,41 mm (`resuelve_umbral: false`, pieza de 115 mm) y cuenta 2 islas frente a 1 del rebanado a 0,2 mm; sigue en 2 con `isla_min_mm2=1,0`. No se ha investigado más: con ese paso la tolerancia de contacto es mayor y el resultado es menos fiable.
-- **Luz de puente** (agentcad usa 2 x la distancia máxima al apoyo; el rebanado usa lo mismo con otra rejilla): `distal_phalanx` 9,3 frente a 13,2 mm (-29 %); `forearm` 76,3 frente a 75,2 mm (+1 %); `proximal_phalanx` 49,4 frente a 48,8 mm (+1 %); `turret_c` 43,1 frente a 42,0 mm (+3 %); `upper_arm` 76,3 frente a 75,2 mm (+1 %).
+- **Islas**: `forearm` cadwitness 2 / rebanado 2; `palm` cadwitness 1 / rebanado 0; `proximal_phalanx` cadwitness 1 / rebanado 1; `turret_c` cadwitness 2 / rebanado 1; `upper_arm` cadwitness 2 / rebanado 2. El gcode no tiene islas de diseño sin cubrir en ninguna impresora (el laminador las apoya con soporte o puente), por eso frente a B las islas predichas cuentan como FP: no es un fallo de cadwitness, es lo que `check_printability` avisa sin conocer los soportes.
+- **Diferencias de umbral comprobadas a mano** (no se reproducen en las pruebas porque cada voxelización tarda decenas de segundos): la isla de `palm` desaparece con `umbrales={"isla_min_mm2": 1.0}` (el analizador de gcode descarta islas < 1,0 mm2; el valor por defecto de cadwitness es 0,5), así que ese FP es de umbral, no de geometría. En `turret_c`, `check_printability` voxeliza a 0,41 mm (`resuelve_umbral: false`, pieza de 115 mm) y cuenta 2 islas frente a 1 del rebanado a 0,2 mm; sigue en 2 con `isla_min_mm2=1,0`. No se ha investigado más: con ese paso la tolerancia de contacto es mayor y el resultado es menos fiable.
+- **Luz de puente** (cadwitness usa 2 x la distancia máxima al apoyo; el rebanado usa lo mismo con otra rejilla): `distal_phalanx` 9,3 frente a 13,2 mm (-29 %); `forearm` 76,3 frente a 75,2 mm (+1 %); `proximal_phalanx` 49,4 frente a 48,8 mm (+1 %); `turret_c` 43,1 frente a 42,0 mm (+3 %); `upper_arm` 76,3 frente a 75,2 mm (+1 %).
 
 ### Sensibilidad del umbral de voladizo (exploratorio, **no** se cambia el valor por defecto)
 
@@ -61,17 +61,17 @@ Elegir el umbral mirando estas mismas 16 piezas sería ajustar a los datos de pr
 
 ## 2. Masa y tiempo
 
-Estimador de masa de agentcad (`geom.masa_g`: cáscara = área x perímetros x 0,45 mm + relleno, con los perímetros y el relleno de cada pieza; sin soportes, sin capas superiores/inferiores) sobre las 25 piezas de las 4 placas: **468,2 g**. Cifras citadas del proyecto de origen: 449,8 g (brazo sin accesorios, `build/STATUS.md`) y 464 g (`docs/IMPRESION.md`, 25 piezas sin soportes).
+Estimador de masa de cadwitness (`geom.masa_g`: cáscara = área x perímetros x 0,45 mm + relleno, con los perímetros y el relleno de cada pieza; sin soportes, sin capas superiores/inferiores) sobre las 25 piezas de las 4 placas: **468,2 g**. Cifras citadas del proyecto de origen: 449,8 g (brazo sin accesorios, `build/STATUS.md`) y 464 g (`docs/IMPRESION.md`, 25 piezas sin soportes).
 
-| Impresora | Tiempo total (4 placas) | Filamento (laminador, con soportes) | frente a 449,8 g | frente a 464 g | frente al estimador de agentcad |
+| Impresora | Tiempo total (4 placas) | Filamento (laminador, con soportes) | frente a 449,8 g | frente a 464 g | frente al estimador de cadwitness |
 |---|---:|---:|---:|---:|---:|
 | kobra_x | 19 h 51 min | 393,0 g | -12,6 % | -15,3 % | -16,1 % |
 | kobra_3 | 17 h 55 min | 393,8 g | -12,4 % | -15,1 % | -15,9 % |
 | kobra_2_neo | 25 h 15 min | 405,4 g | -9,9 % | -12,6 % | -13,4 % |
 
-Por placa (tiempo del laminador en modo normal; masa del estimador de agentcad con los perímetros y el relleno de cada pieza):
+Por placa (tiempo del laminador en modo normal; masa del estimador de cadwitness con los perímetros y el relleno de cada pieza):
 
-| Placa | Piezas | Estimador agentcad | kobra_x: tiempo / g | kobra_3: tiempo / g | kobra_2_neo: tiempo / g |
+| Placa | Piezas | Estimador cadwitness | kobra_x: tiempo / g | kobra_3: tiempo / g | kobra_2_neo: tiempo / g |
 |---|--:|--:|--:|--:|--:|
 | 1 | 9 | 131,8 g | 6 h 20 min / 116,7 g | 5 h 40 min / 116,9 g | 8 h 09 min / 120,1 g |
 | 2 | 8 | 72,8 g | 2 h 48 min / 55,8 g | 2 h 33 min / 56,0 g | 3 h 35 min / 58,3 g |
@@ -82,7 +82,7 @@ El laminador **incluye** soportes, así que la sobrestimación del estimador sin
 
 ### Modelo simple: filamento ≈ r x masa_cad, tiempo ≈ s x masa_cad (una razón por impresora)
 
-Ajuste por error relativo (`agentcad.calibracion`); validación cruzada **dejando fuera una placa entera** (4 pliegues, 3 puntos de entrenamiento por impresora). Error = (predicho - laminador) / laminador.
+Ajuste por error relativo (`cadwitness.calibracion`); validación cruzada **dejando fuera una placa entera** (4 pliegues, 3 puntos de entrenamiento por impresora). Error = (predicho - laminador) / laminador.
 
 | Impresora | r filamento | MAPE / máx. (CV) | s tiempo (s por g_cad) | MAPE / máx. (CV) |
 |---|---:|---:|---:|---:|
@@ -110,4 +110,4 @@ Modelos con más parámetros para el filamento (los 12 laminados juntos, misma v
 | r x masa_cad + c x capas con soporte (2) | 24,3 % | 73,0 % |
 | a x volumen + b x área + c x capas con soporte (3) | 104,2 % | 334,1 % |
 
-**¿Es fiable?** No lo suficiente para decidir nada. Son 4 geometrías distintas (las 12 combinaciones repiten esas 4: validar dejando fuera una combinación sola sería optimista porque la misma placa estaría en el entrenamiento), una sola familia de piezas, un solo material y un solo perfil de laminado. La placa 1 (con soportes de árbol) sale infraestimada en tiempo y filamento y la 2 sobrestimada en todas las impresoras (no se ha investigado por qué). Los modelos con más parámetros de la tabla anterior **empeoran** la validación cruzada porque tienen tantos parámetros como placas de entrenamiento. El único resultado sostenible es una razón por impresora con la banda de error de la tabla, válida para piezas parecidas, y debe recalibrarse con tus propios laminados (`agentcad.calibracion.calibrar`).
+**¿Es fiable?** No lo suficiente para decidir nada. Son 4 geometrías distintas (las 12 combinaciones repiten esas 4: validar dejando fuera una combinación sola sería optimista porque la misma placa estaría en el entrenamiento), una sola familia de piezas, un solo material y un solo perfil de laminado. La placa 1 (con soportes de árbol) sale infraestimada en tiempo y filamento y la 2 sobrestimada en todas las impresoras (no se ha investigado por qué). Los modelos con más parámetros de la tabla anterior **empeoran** la validación cruzada porque tienen tantos parámetros como placas de entrenamiento. El único resultado sostenible es una razón por impresora con la banda de error de la tabla, válida para piezas parecidas, y debe recalibrarse con tus propios laminados (`cadwitness.calibracion.calibrar`).

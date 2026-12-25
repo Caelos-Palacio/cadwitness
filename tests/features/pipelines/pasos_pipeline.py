@@ -1,13 +1,13 @@
 """Pasos Gherkin de los escenarios de pipelines (modo simulado, copia temporal)."""
 import json, tempfile
 from pathlib import Path
-from agentcad import bdd_runner as bd, pipeline as pl, sim_fixture
-from agentcad.bloques import _base
+from cadwitness import bdd_runner as bd, pipeline as pl, sim_fixture
+from cadwitness.bloques import _base
 
 REGISTRO = bd.Registro(); paso = REGISTRO.paso
 
 @paso(r'una copia de trabajo simulada de la variante anterior')
-def _(ctx): ctx.fallos = {}; ctx.base_g = None; ctx.tmp = tempfile.TemporaryDirectory(prefix='agentcad-bdd-')
+def _(ctx): ctx.fallos = {}; ctx.base_g = None; ctx.tmp = tempfile.TemporaryDirectory(prefix='cadwitness-bdd-')
 @paso(r'que en la pieza (?P<p>\w+) la variante activa tiene (?P<c>\w+) igual a (?P<v>[\d.]+)')
 def _(ctx, p, c, v): ctx.fallos.setdefault(p, {})[c] = bd.num(v)
 @paso(r'que la masa de la variante anterior es (?P<g>[\d.]+) g')

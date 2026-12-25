@@ -6,8 +6,8 @@ from unittest import mock
 import trimesh
 from PIL import Image
 from tests.bloques import contrato
-from agentcad import bloques, cache, pipeline as pl
-from agentcad.bloques._base import MAX_SALIDA
+from cadwitness import bloques, cache, pipeline as pl
+from cadwitness.bloques._base import MAX_SALIDA
 
 
 def _entradas(**kw):
@@ -36,7 +36,7 @@ class Contrato(contrato.ContratoBloque):
 class Real(unittest.TestCase):
     def setUp(self):
         self.t = tempfile.TemporaryDirectory(); self.addCleanup(self.t.cleanup); self.r = Path(self.t.name)
-        env = mock.patch.dict(os.environ, {'AGENTCAD_PROYECTO': str(self.r), 'AGENTCAD_LOCK_HELD': '1', 'AGENTCAD_TRABAJO_DIR': str(self.r / 'trabajo')})
+        env = mock.patch.dict(os.environ, {'CADWITNESS_PROYECTO': str(self.r), 'CADWITNESS_LOCK_HELD': '1', 'CADWITNESS_TRABAJO_DIR': str(self.r / 'trabajo')})
         env.start(); self.addCleanup(env.stop)
         self.ctx = dict(raiz=str(self.r)); (self.r / 'stl').mkdir()
         self.mod = bloques.cargar()['render_stl']

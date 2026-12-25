@@ -1,7 +1,7 @@
 """SDD de bloques: pruebas DERIVADAS de bloque_schema.json y de los manifiestos (una por bloque y regla) + nuevo_bloque (TDD: sin prueba no se registra)."""
 import json, shutil, unittest
 from pathlib import Path
-from agentcad import bloques, nuevo_bloque, pipeline as pl, schema
+from cadwitness import bloques, nuevo_bloque, pipeline as pl, schema
 
 class Esquemas(unittest.TestCase):
     def test_esquemas_son_json_y_tienen_id(self):
@@ -43,7 +43,7 @@ class NuevoBloque(unittest.TestCase):
         import subprocess, sys
         nuevo_bloque.crear(self.N); r = subprocess.run([sys.executable, '-W', 'ignore', '-m', 'unittest', f'tests.bloques.test_{self.N}'], capture_output=True, text=True, cwd=str(bloques.AQUI.parents[1]))
         self.assertNotEqual(r.returncode, 0); self.assertIn('borrador', r.stderr)
-        bloques.cargar(forzar=True); p = dict(esquema='agentcad.pipeline/1', nombre='xyz', descripcion='x', parametros={}, pasos=[{'id': 'a', 'bloque': self.N}]); self.assertIn('borrador', ' '.join(pl.validar(p)))
+        bloques.cargar(forzar=True); p = dict(esquema='cadwitness.pipeline/1', nombre='xyz', descripcion='x', parametros={}, pasos=[{'id': 'a', 'bloque': self.N}]); self.assertIn('borrador', ' '.join(pl.validar(p)))
     def test_sin_prueba_no_se_registra(self):
         nuevo_bloque.crear(self.N); (bloques.PRUEBAS / f'test_{self.N}.py').unlink(); bloques.cargar(forzar=True)
         self.assertNotIn(self.N, bloques.cargar()); self.assertIn('sin prueba de contrato', bloques.ERRORES[self.N]); self.assertIn('NO registrado', bloques.catalogo())

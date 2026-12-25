@@ -1,9 +1,9 @@
 """Prueba de contrato del bloque aplicar_params + comportamiento sobre la copia simulada (flags, deshacer, idempotencia)."""
 import unittest
 from tests.bloques import contrato
-from agentcad import pipeline as pl
-from agentcad.bloques import aplicar_params
-from agentcad.bloques._base import flag_activo
+from cadwitness import pipeline as pl
+from cadwitness.bloques import aplicar_params
+from cadwitness.bloques._base import flag_activo
 
 FLAG = {'placa': 'placa_aligerada', 'soporte': 'soporte_rebaje', 'tapa': 'tapa_aligerada'}
 

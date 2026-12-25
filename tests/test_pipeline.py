@@ -2,8 +2,8 @@
 rollback por pieza, cola pesada (flock), contrato de salidas, modo real protegido y segundo plano. Bloques falsos para la mecánica; integrar_variante sobre copia simulada."""
 import copy, fcntl, json, os, tempfile, time, unittest
 from pathlib import Path
-from agentcad import bloques, pipeline as pl, sim_fixture
-from agentcad.bloques import _base
+from cadwitness import bloques, pipeline as pl, sim_fixture
+from cadwitness.bloques import _base
 
 class Falso:
     """Bloque falso inyectable en el registro (no pasa por disco)."""
@@ -15,7 +15,7 @@ class Falso:
     def ejecutar(self, e, ctx): self.llamadas.append(dict(e)); return self._fn(e, ctx)
 
 def pipe(pasos, parametros=None, nombre='prueba'):
-    return dict(esquema='agentcad.pipeline/1', nombre=nombre, descripcion='x', parametros=parametros or {}, pasos=pasos)
+    return dict(esquema='cadwitness.pipeline/1', nombre=nombre, descripcion='x', parametros=parametros or {}, pasos=pasos)
 
 class Base(unittest.TestCase):
     def setUp(self):
@@ -209,21 +209,21 @@ class Rollback(Base):
 
 class Cola(Base):
     def setUp(self):
-        super().setUp(); self.lock = str(self.raiz / 'test.lock'); self._old = {k: os.environ.get(k) for k in ('AGENTCAD_LOCK', 'AGENTCAD_LOCK_HELD')}
-        os.environ['AGENTCAD_LOCK'] = self.lock; os.environ.pop('AGENTCAD_LOCK_HELD', None)
+        super().setUp(); self.lock = str(self.raiz / 'test.lock'); self._old = {k: os.environ.get(k) for k in ('CADWITNESS_LOCK', 'CADWITNESS_LOCK_HELD')}
+        os.environ['CADWITNESS_LOCK'] = self.lock; os.environ.pop('CADWITNESS_LOCK_HELD', None)
         def restaurar():
             for k, v in self._old.items(): os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
         self.addCleanup(restaurar)
     def test_bloque_pesado_toma_el_flock_y_lo_libera(self):
         vistos = []
         def fn(e, c):
-            vistos.append(os.environ.get('AGENTCAD_LOCK_HELD')); fd = os.open(self.lock, os.O_RDWR)
+            vistos.append(os.environ.get('CADWITNESS_LOCK_HELD')); fd = os.open(self.lock, os.O_RDWR)
             try: fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB); vistos.append('libre')
             except BlockingIOError: vistos.append('tomado')
             finally: os.close(fd)
             return {'ok': True}
         h = self.inyectar(Falso('fk_h', fn=fn, pesado=True)); ex = self.ejecutor(pipe([{'id': 'h', 'bloque': 'fk_h'}]), simulado=False)
-        ex._llamar(h, {}); self.assertEqual(vistos, ['1', 'tomado']); self.assertIsNone(os.environ.get('AGENTCAD_LOCK_HELD'))
+        ex._llamar(h, {}); self.assertEqual(vistos, ['1', 'tomado']); self.assertIsNone(os.environ.get('CADWITNESS_LOCK_HELD'))
         fd = os.open(self.lock, os.O_RDWR); fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB); os.close(fd)                       # libre tras la llamada
     def test_cola_ocupada_falla_con_mensaje(self):
         h = self.inyectar(Falso('fk_h', pesado=True)); fd = os.open(self.lock, os.O_RDWR | os.O_CREAT); fcntl.flock(fd, fcntl.LOCK_EX); self.addCleanup(os.close, fd)
@@ -236,10 +236,10 @@ class Cola(Base):
         h = self.inyectar(Falso('fk_h', pesado=True)); fd = os.open(self.lock, os.O_RDWR | os.O_CREAT); fcntl.flock(fd, fcntl.LOCK_EX); self.addCleanup(os.close, fd)
         d = self.ejecutor(pipe([{'id': 'h', 'bloque': 'fk_h'}]), espera_cola=0.2).correr(); self.assertEqual(d['estado'], 'ok')
     def test_cola_reentrante_con_lock_held(self):
-        os.environ['AGENTCAD_LOCK_HELD'] = '1'
+        os.environ['CADWITNESS_LOCK_HELD'] = '1'
         with _base.cola(0.1) as tomada: self.assertFalse(tomada)
     def test_el_modo_real_exige_autorizacion_explicita(self):
-        self.inyectar(Falso('fk_a')); os.environ.pop('AGENTCAD_PERMITIR_REAL', None)
+        self.inyectar(Falso('fk_a')); os.environ.pop('CADWITNESS_PERMITIR_REAL', None)
         with self.assertRaisesRegex(pl.PipelineError, 'no autorizado'): self.ejecutor(pipe([{'id': 'a', 'bloque': 'fk_a'}]), simulado=False).correr()
 
 class IntegrarVariante(unittest.TestCase):
@@ -276,7 +276,7 @@ class IntegrarVariante(unittest.TestCase):
         ex = self.montar(); ex.d['params']['base_g'] = 500.0; ex.vars['base_g'] = 500.0; d = ex.correr(); self.assertEqual((d['estado'], d['fallo']), ('fallo', 'masa'))
         self.assertNotIn('informe', d['pasos'])                         # no se escribe el informe final tras una puerta global en rojo
     def test_reanuda_integrar_variante_tras_corte_en_la_puerta_de_masa(self):
-        from agentcad.bloques import puerta_masa
+        from cadwitness.bloques import puerta_masa
         ex = self.montar(corrida='z'); orig = puerta_masa.ejecutar; cuenta = {'n': 0}
         def corta(e, c):
             cuenta['n'] += 1
@@ -284,7 +284,7 @@ class IntegrarVariante(unittest.TestCase):
             return orig(e, c)
         puerta_masa.ejecutar = corta; self.addCleanup(setattr, puerta_masa, 'ejecutar', orig)
         with self.assertRaises(KeyboardInterrupt): ex.correr()
-        from agentcad.bloques import build
+        from cadwitness.bloques import build
         llamadas = []; ob = build.simular; build.simular = lambda e, c: (llamadas.append(1), ob(e, c))[1]; self.addCleanup(setattr, build, 'simular', ob)
         d = self.montar(corrida='z').correr(); self.assertEqual(d['estado'], 'ok'); self.assertEqual(llamadas, [])      # no reconstruye: reanuda en la puerta de masa
         self.assertTrue((self.raiz / 'build/INFORME_v2.md').is_file())
@@ -304,7 +304,7 @@ class Fondo(unittest.TestCase):
 class Cli(unittest.TestCase):
     def run_cli(self, *a):
         import io, contextlib
-        from agentcad.__main__ import main
+        from cadwitness.__main__ import main
         o = io.StringIO(); e = io.StringIO()
         with contextlib.redirect_stdout(o), contextlib.redirect_stderr(e): rc = main(list(a))
         return rc, o.getvalue(), e.getvalue()
@@ -321,6 +321,6 @@ class Cli(unittest.TestCase):
         rc, o, _ = self.run_cli('ejecutar', 'integrar_variante', '--params', p, '--corrida', 'cli', '--raiz', info['raiz'], '--simulado', '--primer-plano'); self.assertEqual(rc, 0, o)
         rc, o, _ = self.run_cli('estado', 'integrar_variante', 'cli', '--raiz', info['raiz']); self.assertEqual(rc, 0); self.assertIn('ok', o)
     def test_real_sin_autorizacion_se_rechaza(self):
-        os.environ.pop('AGENTCAD_PERMITIR_REAL', None); p = json.dumps(dict(etiqueta='v2', etiqueta_anterior='v1', config='c.json', base_g=600))
+        os.environ.pop('CADWITNESS_PERMITIR_REAL', None); p = json.dumps(dict(etiqueta='v2', etiqueta_anterior='v1', config='c.json', base_g=600))
         rc, _, e = self.run_cli('ejecutar', 'integrar_variante', '--params', p, '--corrida', 'r', '--real', '--primer-plano'); self.assertEqual(rc, 1); self.assertIn('no autorizado', e)
 if __name__ == '__main__': unittest.main()

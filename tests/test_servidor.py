@@ -9,8 +9,8 @@ from tests._marcas import pesada
 class Servidor(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        env = dict(os.environ, AGENTCAD_LOCK_HELD='1', AGENTCAD_REGISTRO_DIR=tempfile.mkdtemp())
-        cls.p = subprocess.Popen([sys.executable, '-m', 'agentcad.server'], cwd=PROY, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
+        env = dict(os.environ, CADWITNESS_LOCK_HELD='1', CADWITNESS_REGISTRO_DIR=tempfile.mkdtemp())
+        cls.p = subprocess.Popen([sys.executable, '-m', 'cadwitness.server'], cwd=PROY, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
     @classmethod
     def tearDownClass(cls): cls.p.stdin.close(); cls.p.wait(timeout=10)
     def rpc(self, id, method, params=None):
@@ -18,7 +18,7 @@ class Servidor(unittest.TestCase):
         return json.loads(self.p.stdout.readline())
     def test_00_initialize(self):
         r = self.rpc(1, 'initialize', dict(protocolVersion='2025-06-18', capabilities={}, clientInfo=dict(name='t', version='0')))
-        self.assertEqual(r['id'], 1); self.assertIn('tools', r['result']['capabilities']); self.assertEqual(r['result']['serverInfo']['name'], 'agentcad')
+        self.assertEqual(r['id'], 1); self.assertIn('tools', r['result']['capabilities']); self.assertEqual(r['result']['serverInfo']['name'], 'cadwitness')
         self.p.stdin.write(json.dumps(dict(jsonrpc='2.0', method='notifications/initialized')) + '\n'); self.p.stdin.flush()   # sin respuesta
     def test_01_ping_y_lista(self):
         self.assertEqual(self.rpc(2, 'ping')['result'], {})

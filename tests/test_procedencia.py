@@ -1,14 +1,14 @@
 """Trazabilidad de procedencia: qué versión de spec/STL/solver/código/configuración produjo cada resultado (idea de DVC/MLflow, implementación propia)."""
 import json, os, shutil, subprocess, tempfile, unittest
 from pathlib import Path
-from agentcad import procedencia, tools, registro, pipeline as pl
+from cadwitness import procedencia, tools, registro, pipeline as pl
 from tests import EJEMPLO
 from tests.test_pipeline import Falso, Base, pipe
 from tests import fixtures as fx
 
 class Piezas(unittest.TestCase):
     def test_base_tiene_version_python_librerias_toml(self):
-        b = procedencia.base(); self.assertIn('agentcad', b); self.assertIn('python', b); self.assertIn('numpy', b['librerias'])
+        b = procedencia.base(); self.assertIn('cadwitness', b); self.assertIn('python', b); self.assertIn('numpy', b['librerias'])
         self.assertEqual(len(b['toml_sha256']), 64)
     def test_pieza_lleva_sha256_del_stl(self):
         import hashlib
@@ -35,7 +35,7 @@ class Herramientas(unittest.TestCase):
     def test_describe_interferencia_fabricabilidad_llevan_procedencia(self):
         for n, a in [('describe_part', dict(part='placa_soporte', radio_vecinas_mm=0)), ('check_interference', dict(part='placa_soporte')), ('check_printability', dict(part='placa_soporte'))]:
             r = tools.llamar_directo(n, a); self.assertEqual(r['estado'], 'ok'); p = r['procedencia']
-            self.assertEqual(p['pieza']['modulo'], 'placa_soporte'); self.assertEqual(len(p['pieza']['sha256']), 64); self.assertIn('agentcad', p)
+            self.assertEqual(p['pieza']['modulo'], 'placa_soporte'); self.assertEqual(len(p['pieza']['sha256']), 64); self.assertIn('cadwitness', p)
     def test_estructura_incluye_solver(self):
         r = tools.llamar_directo('evaluate_structure', dict(part='placa_soporte', fidelity=2.0)); self.assertEqual(r['procedencia']['solver']['nombre'], 'fem3d')
     def test_check_spec_incluye_la_spec(self):
@@ -49,13 +49,13 @@ class Herramientas(unittest.TestCase):
         a = tools.llamar_directo('describe_part', dict(part=fx.cubo(10), radio_vecinas_mm=0)); b = tools.llamar_directo('describe_part', dict(part=fx.cubo(11), radio_vecinas_mm=0))
         self.assertNotEqual(a['procedencia']['pieza']['sha256'], b['procedencia']['pieza']['sha256'])
     def test_el_esquema_de_salida_acepta_procedencia(self):
-        from agentcad import schema
+        from cadwitness import schema
         r = tools.llamar_directo('describe_part', dict(part='placa_soporte', radio_vecinas_mm=0)); self.assertEqual(schema.validate(r, tools.TOOLS['describe_part']['outputSchema']), [])
 
 class Registro(unittest.TestCase):
     def setUp(self):
-        self.d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, self.d); self._old = os.environ.get('AGENTCAD_REGISTRO_DIR'); os.environ['AGENTCAD_REGISTRO_DIR'] = self.d
-        self.addCleanup(lambda: os.environ.__setitem__('AGENTCAD_REGISTRO_DIR', self._old) if self._old else os.environ.pop('AGENTCAD_REGISTRO_DIR', None))
+        self.d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, self.d); self._old = os.environ.get('CADWITNESS_REGISTRO_DIR'); os.environ['CADWITNESS_REGISTRO_DIR'] = self.d
+        self.addCleanup(lambda: os.environ.__setitem__('CADWITNESS_REGISTRO_DIR', self._old) if self._old else os.environ.pop('CADWITNESS_REGISTRO_DIR', None))
     def test_el_registro_guarda_la_procedencia_y_la_cadena_sigue_integra(self):
         r = registro.record_result('describe_part', 'placa_soporte', resultado={'a': 1}); self.assertEqual(r['estado'], 'ok')
         e = json.loads((Path(self.d) / 'registro.jsonl').read_text().splitlines()[-1]); p = e['procedencia']
@@ -69,7 +69,7 @@ class Pipelines(Base):
     def test_el_diario_guarda_procedencia_por_paso_y_global(self):
         f = self.inyectar(Falso('fk_p', entradas={'x': {'type': 'integer'}})); p = pipe([{'id': 'a', 'bloque': 'fk_p', 'entradas': {'x': 1}}])
         d = pl.Ejecutor(p, {}, 'c1', self.raiz, True).correr(); pp = d['pasos']['a']['procedencia']
-        self.assertEqual(len(pp['bloque_sha256']), 64); self.assertEqual(len(pp['entradas_sha256']), 64); self.assertIn('agentcad', d['procedencia'])
+        self.assertEqual(len(pp['bloque_sha256']), 64); self.assertEqual(len(pp['entradas_sha256']), 64); self.assertIn('cadwitness', d['procedencia'])
         self.assertIn('python', d['procedencia'])
     def test_mismas_entradas_mismo_sha_de_entradas(self):
         self.inyectar(Falso('fk_p', entradas={'x': {'type': 'integer'}})); p = pipe([{'id': 'a', 'bloque': 'fk_p', 'entradas': {'x': 1}}])

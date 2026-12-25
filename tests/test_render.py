@@ -1,11 +1,11 @@
-"""Pruebas del núcleo de dibujo agentcad/render.py: colores por tipo de extrusión, lectura en STREAMING de gcode (segmentos y submuestreo acotado),
+"""Pruebas del núcleo de dibujo cadwitness/render.py: colores por tipo de extrusión, lectura en STREAMING de gcode (segmentos y submuestreo acotado),
 dibujo de gcode y de STL. Todo es SINTÉTICO, generado en el propio test: ninguna prueba toca una impresora, un laminador ni un proyecto real."""
 import os, tempfile, unittest
 from pathlib import Path
 import numpy as np
 import trimesh
 from PIL import Image
-from agentcad import render
+from cadwitness import render
 
 
 def _escribir(directorio, nombre, texto):

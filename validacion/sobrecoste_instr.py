@@ -1,9 +1,9 @@
-"""Sobrecoste medido de agentcad.instr.
+"""Sobrecoste medido de cadwitness.instr.
 
-    cd <repo> && AGENTCAD_LOCK_HELD=1 flock <lock pesado> python -m validacion.sobrecoste_instr [--reps 9]
+    cd <repo> && CADWITNESS_LOCK_HELD=1 flock <lock pesado> python -m validacion.sobrecoste_instr [--reps 9]
 
 1) MICRO: coste de una etapa vacía (desactivada, memoria no/basica/muestreo/tracemalloc), en microsegundos.
-2) MACRO: tres cargas reales, cada una en un proceso nuevo, alternando AGENTCAD_INSTR=0 / 1 (A B, B A...). Se informa la mediana de cada variante, la diferencia relativa y el rango
+2) MACRO: tres cargas reales, cada una en un proceso nuevo, alternando CADWITNESS_INSTR=0 / 1 (A B, B A...). Se informa la mediana de cada variante, la diferencia relativa y el rango
    intercuartílico de ruido de la variante desactivada: una diferencia menor que ese ruido no es distinguible de cero en esta máquina.
    - fem: caso `voladizo` de validacion/ a 8 elementos por canto (ensamblado, factorización, resolución, tensiones).
    - imprimibilidad: check_printability de la placa del ejemplo (pasos de voxelización, pared, voladizos, islas, puentes).
@@ -15,7 +15,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 
 def micro(n=20000):
-    sys.path.insert(0, str(RAIZ)); from agentcad import instr
+    sys.path.insert(0, str(RAIZ)); from cadwitness import instr
     out = {}
     for nombre, kw in (('desactivada', dict(activa=False)), ('memoria=no', dict(activa=True, memoria='no')), ('memoria=basica', dict(activa=True, memoria='basica')),
                        ('memoria=muestreo', dict(activa=True, memoria='muestreo')), ('memoria=tracemalloc', dict(activa=True, memoria='tracemalloc'))):
@@ -33,11 +33,11 @@ def micro(n=20000):
 
 CODIGOS = {
  'fem': "from validacion import casos as C; C.voladizo(ns=(8,))",
- 'imprimibilidad': "import os; os.chdir(%r); from agentcad import printability as P; P.check_printability('placa_soporte')",
+ 'imprimibilidad': "import os; os.chdir(%r); from cadwitness import printability as P; P.check_printability('placa_soporte')",
 }
 
 def una_vez(carga, instr_on, ejemplo):
-    env = {k: v for k, v in os.environ.items() if not k.startswith('AGENTCAD_INSTR')}; env.update(AGENTCAD_INSTR='1' if instr_on else '0', PYTHONPATH=str(RAIZ), AGENTCAD_FASTLU='1', AGENTCAD_LOCK_HELD='1')
+    env = {k: v for k, v in os.environ.items() if not k.startswith('CADWITNESS_INSTR')}; env.update(CADWITNESS_INSTR='1' if instr_on else '0', PYTHONPATH=str(RAIZ), CADWITNESS_FASTLU='1', CADWITNESS_LOCK_HELD='1')
     codigo = CODIGOS['imprimibilidad'] % str(ejemplo) if carga == 'imprimibilidad' else CODIGOS[carga] if carga == 'fem' else PIPELINE
     t = time.perf_counter(); r = subprocess.run([sys.executable, '-W', 'ignore', '-c', f'import time; t=time.perf_counter()\n{codigo}\nprint(time.perf_counter()-t)'], capture_output=True, text=True, env=env, cwd=str(RAIZ if carga == 'fem' else '/tmp'), timeout=900)
     if r.returncode: raise RuntimeError(r.stderr[-500:])
@@ -46,7 +46,7 @@ def una_vez(carga, instr_on, ejemplo):
 PIPELINE = r'''
 import os, tempfile, shutil, json
 from pathlib import Path
-from agentcad import pipeline as pl, sim_fixture
+from cadwitness import pipeline as pl, sim_fixture
 d = Path(tempfile.mkdtemp()); info = sim_fixture.crear(d / 'p')
 pipe = pl.cargar_pipeline('integrar_variante'); params = dict(etiqueta='v2', etiqueta_anterior='v1', config='config.json', base_g=info['base_g'])
 for i in range(3): pl.Ejecutor(pipe, params, f'c{i}', info['raiz'], simulado=True).correr()

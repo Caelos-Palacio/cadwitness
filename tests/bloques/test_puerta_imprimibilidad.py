@@ -1,8 +1,8 @@
 """Prueba de contrato del bloque puerta_imprimibilidad + comportamiento en modo simulado (nuevo fallo, flag a 0)."""
 import unittest
 from tests.bloques import contrato
-from agentcad import pipeline as pl
-from agentcad.bloques import aplicar_params
+from cadwitness import pipeline as pl
+from cadwitness.bloques import aplicar_params
 
 class Contrato(contrato.ContratoBloque):
     NOMBRE = 'puerta_imprimibilidad'

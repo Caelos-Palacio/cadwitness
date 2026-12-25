@@ -1,6 +1,6 @@
-"""R2: el FEM voxel contra soluciones analíticas. Las tolerancias son las DECLARADAS en agentcad/benchmarks.py (TOLERANCIAS)."""
+"""R2: el FEM voxel contra soluciones analíticas. Las tolerancias son las DECLARADAS en cadwitness/benchmarks.py (TOLERANCIAS)."""
 import json, unittest
-from agentcad import benchmarks as bm
+from cadwitness import benchmarks as bm
 from tests._marcas import pesada
 
 @pesada

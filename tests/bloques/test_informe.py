@@ -1,7 +1,7 @@
 """Prueba de contrato del bloque informe (+ comportamiento: secciones obligatorias, incumplimientos conocidos visibles, aviso de simulado)."""
 import json, unittest
 from tests.bloques import contrato
-from agentcad import pipeline as pl
+from cadwitness import pipeline as pl
 
 DIARIO = dict(nombre='integrar_variante', corrida='t', modo='simulado', estado='corriendo', rollbacks=1,
     rollback_piezas=[dict(pieza='soporte', motivo='pared[soporte]', salida={})],

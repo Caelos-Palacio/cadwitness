@@ -1,5 +1,5 @@
 import unittest
-from agentcad import bdd_runner as bd
+from cadwitness import bdd_runner as bd
 
 TXT = '''# language: es
 Característica: Suma
@@ -64,7 +64,7 @@ class CLI(unittest.TestCase):
         import tempfile
         from pathlib import Path
         d = Path(tempfile.mkdtemp()); (d / 'a.feature').write_text('Característica: X\n  Escenario: e\n    Dado hago ' + final + '\n')
-        (d / 'pasos.py').write_text('from agentcad import bdd_runner as bd\nREGISTRO = bd.Registro()\n@REGISTRO.paso(r"hago bien")\ndef _(ctx): pass\n')
+        (d / 'pasos.py').write_text('from cadwitness import bdd_runner as bd\nREGISTRO = bd.Registro()\n@REGISTRO.paso(r"hago bien")\ndef _(ctx): pass\n')
         return d
     def test_main_exito_y_fallo(self):
         import contextlib, io

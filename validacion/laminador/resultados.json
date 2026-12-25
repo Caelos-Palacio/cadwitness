@@ -293,31 +293,31 @@
   "islas_conteo": [
    {
     "pieza": "forearm",
-    "agentcad": 2,
+    "cadwitness": 2,
     "rebanado": 2,
     "gcode_reales": 0
    },
    {
     "pieza": "palm",
-    "agentcad": 1,
+    "cadwitness": 1,
     "rebanado": 0,
     "gcode_reales": 0
    },
    {
     "pieza": "proximal_phalanx",
-    "agentcad": 1,
+    "cadwitness": 1,
     "rebanado": 1,
     "gcode_reales": 0
    },
    {
     "pieza": "turret_c",
-    "agentcad": 2,
+    "cadwitness": 2,
     "rebanado": 1,
     "gcode_reales": 0
    },
    {
     "pieza": "upper_arm",
-    "agentcad": 2,
+    "cadwitness": 2,
     "rebanado": 2,
     "gcode_reales": 0
    }
@@ -325,31 +325,31 @@
   "luz_puente": [
    {
     "pieza": "distal_phalanx",
-    "agentcad_mm": 9.3199,
+    "cadwitness_mm": 9.3199,
     "rebanado_mm": 13.2,
     "error_rel": -0.2939469696969696
    },
    {
     "pieza": "forearm",
-    "agentcad_mm": 76.2732,
+    "cadwitness_mm": 76.2732,
     "rebanado_mm": 75.2,
     "error_rel": 0.014271276595744679
    },
    {
     "pieza": "proximal_phalanx",
-    "agentcad_mm": 49.44,
+    "cadwitness_mm": 49.44,
     "rebanado_mm": 48.8,
     "error_rel": 0.013114754098360668
    },
    {
     "pieza": "turret_c",
-    "agentcad_mm": 43.0872,
+    "cadwitness_mm": 43.0872,
     "rebanado_mm": 42.0,
     "error_rel": 0.025885714285714352
    },
    {
     "pieza": "upper_arm",
-    "agentcad_mm": 76.2967,
+    "cadwitness_mm": 76.2967,
     "rebanado_mm": 75.2,
     "error_rel": 0.01458377659574466
    }

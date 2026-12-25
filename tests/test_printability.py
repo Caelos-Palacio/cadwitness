@@ -1,6 +1,6 @@
 import math, unittest, numpy as np, manifold3d as M
 from tests import fixtures as fx
-from agentcad import printability as pr
+from cadwitness import printability as pr
 
 def losa(t, nombre): return fx.guardar(M.Manifold.cube([40, 40, t]), nombre)
 from tests._marcas import pesada
@@ -41,7 +41,7 @@ class RedDePuentes(unittest.TestCase):
         self.assertGreaterEqual(r['pared_min_mm'], 1.2); self.assertEqual(r['veredicto'], 'cumple')
     def test_el_paso_de_1mm_del_fem_no_lo_resuelve(self):
         ruta, n, _ = fx.placa_ventanas(rib=0.67)
-        from agentcad.fem3d import voxelize_stl
+        from cadwitness.fem3d import voxelize_stl
         occ, _o = voxelize_stl(__import__("pathlib").Path(ruta), 1.0)            # exactamente la rejilla del FEM a 1 mm
         self.assertGreater(1.0, 0.67)                 # el vóxel del FEM es mayor que el nervio: no puede representarlo
         fino = pr.check_printability(ruta)            # fidelidad automática (paso <= umbral/5)
@@ -223,7 +223,7 @@ class F4SoportesConZona(unittest.TestCase):
         r = pr.check_printability(mesa('pieza_soporte_zona.stl'), orientacion_deg=[0, 0, 0])
         self.assertFalse(r['soporte']['cobertura_verificada']); self.assertGreater(r['puente']['luz_estimada_mm'], 10.0)
     def test_zona_mal_formada(self):
-        from agentcad import geom
+        from cadwitness import geom
         self.assertEqual(pr.normalizar_regiones([[0, 0, 0, 1, 1, 1]]), [(0.0, 0.0, 0.0, 1.0, 1.0, 1.0)])
         with self.assertRaises(geom.ErrorHerramienta): pr.normalizar_regiones([[2, 0, 0, 1, 1, 1]])
         with self.assertRaises(geom.ErrorHerramienta): pr.normalizar_regiones([[1, 2, 3]])

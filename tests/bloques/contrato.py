@@ -2,12 +2,12 @@
 y fija NOMBRE; añade sus pruebas de comportamiento. Usa copias de trabajo simuladas en directorios temporales: NUNCA toca cad/ ni build/ reales."""
 import json, tempfile, unittest
 from pathlib import Path
-from agentcad import bloques, pipeline as pl, sim_fixture
+from cadwitness import bloques, pipeline as pl, sim_fixture
 
 class Proyecto:
     """Copia de trabajo simulada con limpieza automática. `ctx` es el contexto que reciben los bloques."""
     def __init__(self, fallos=None):
-        self._t = tempfile.TemporaryDirectory(prefix='agentcad-test-'); self.info = sim_fixture.crear(Path(self._t.name) / 'p', fallos=fallos)
+        self._t = tempfile.TemporaryDirectory(prefix='cadwitness-test-'); self.info = sim_fixture.crear(Path(self._t.name) / 'p', fallos=fallos)
         self.raiz = Path(self.info['raiz']); self.ctx = dict(raiz=str(self.raiz), simulado=True); self.base_g = self.info['base_g']
     def limpiar(self): self._t.cleanup()
     def leer(self, rel): return (self.raiz / rel).read_text()

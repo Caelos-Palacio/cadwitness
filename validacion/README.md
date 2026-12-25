@@ -4,7 +4,7 @@
 y las figuras [`figuras/convergencia.png`](figuras/convergencia.png) y [`figuras/placa_agujero.png`](figuras/placa_agujero.png).
 
 ```bash
-python -m validacion.ejecutar        # regenera resultados.json, TABLAS.md, figuras/ y agentcad/validacion_fem.json (~30 s, < 2 GB; tomar la cola de tareas pesadas)
+python -m validacion.ejecutar        # regenera resultados.json, TABLAS.md, figuras/ y cadwitness/validacion_fem.json (~30 s, < 2 GB; tomar la cola de tareas pesadas)
 ```
 
 | caso | referencia | resolución probada (n) |
@@ -16,7 +16,7 @@ python -m validacion.ejecutar        # regenera resultados.json, TABLAS.md, figu
 | torsión | serie de Saint-Venant para J del rectángulo | 2 a 12 |
 | placa apoyada (a/h = 10) | Kirchhoff | 2 y 4 en el espesor |
 
-`evaluate_structure` lee `agentcad/validacion_fem.json` y avisa con el error medido a la resolución usada (`fidelity.error_medido`); el tipo se elige con `tipo_validacion` del modelo y, sin él, se usa el peor caso.
+`evaluate_structure` lee `cadwitness/validacion_fem.json` y avisa con el error medido a la resolución usada (`fidelity.error_medido`); el tipo se elige con `tipo_validacion` del modelo y, sin él, se usa el peor caso.
 
 Limitaciones de esta verificación: una geometría y una carga por caso; el error de otra pieza puede ser mayor (concentradores, nervios finos, singularidades); referencias analíticas con sus propios supuestos (Timoshenko con kappa = 5/6, Kirchhoff sin cortante, Peterson empírico).
 

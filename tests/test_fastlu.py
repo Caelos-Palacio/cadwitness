@@ -1,4 +1,4 @@
-"""Factorización LU con disección anidada (agentcad/fastlu.py) frente a la factorización base de scipy (splu, COLAMD).
+"""Factorización LU con disección anidada (cadwitness/fastlu.py) frente a la factorización base de scipy (splu, COLAMD).
 TOLERANCIA DECLARADA: la solución con ND coincide con la de COLAMD hasta TOL_REL = 1e-8 en norma relativa (||x_nd - x_ref|| / ||x_ref||); el residuo relativo ||K x - b|| / ||b||
 de la solución con ND es <= 1e-10. Cualquier permutación da la misma solución exacta: solo cambia el redondeo (el origen midió 3,9e-9 como peor caso componente a componente, ~1e-11 en norma)."""
 import os, unittest
@@ -6,8 +6,8 @@ from unittest import mock
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
-from agentcad import fastlu, instr
-from agentcad.fem3d import Voxel
+from cadwitness import fastlu, instr
+from cadwitness.fem3d import Voxel
 from tests._marcas import pesada
 
 TOL_REL = 1e-8
@@ -81,21 +81,21 @@ class Redireccion(unittest.TestCase):
         q = mock.patch.object(spla, 'splu', BASE); q.start(); self.addCleanup(q.stop)
     def setUp(self): fastlu._ORD_CACHE.clear(); self.addCleanup(fastlu._ORD_CACHE.clear)
     def test_desactivada_por_defecto(self):
-        self.entorno(AGENTCAD_FASTLU='0'); fastlu.install(); self.assertFalse(getattr(spla.splu, '_fastlu', False))
+        self.entorno(CADWITNESS_FASTLU='0'); fastlu.install(); self.assertFalse(getattr(spla.splu, '_fastlu', False))
     def test_activa_redirige_colamd_grande(self):
-        self.entorno(AGENTCAD_FASTLU='1', AGENTCAD_FASTLU_MIN='100'); fastlu.install(); self.assertTrue(spla.splu._fastlu)
+        self.entorno(CADWITNESS_FASTLU='1', CADWITNESS_FASTLU_MIN='100'); fastlu.install(); self.assertTrue(spla.splu._fastlu)
         K = viga(L=20)[3]; self.assertEqual(spla.splu(K, permc_spec='COLAMD').metodo, 'nd')
     def test_respeta_el_umbral_y_otras_opciones(self):
-        self.entorno(AGENTCAD_FASTLU='1', AGENTCAD_FASTLU_MIN='20000'); fastlu.install(); K = viga(L=20)[3]
+        self.entorno(CADWITNESS_FASTLU='1', CADWITNESS_FASTLU_MIN='20000'); fastlu.install(); K = viga(L=20)[3]
         self.assertFalse(hasattr(spla.splu(K, permc_spec='COLAMD'), 'metodo'))                 # por debajo del umbral: SuperLU normal
-        self.entorno(AGENTCAD_FASTLU='1', AGENTCAD_FASTLU_MIN='100'); fastlu.install()
+        self.entorno(CADWITNESS_FASTLU='1', CADWITNESS_FASTLU_MIN='100'); fastlu.install()
         self.assertFalse(hasattr(spla.splu(K, permc_spec='MMD_AT_PLUS_A'), 'metodo'))          # otra ordenación pedida: no se toca
     def test_si_nd_falla_usa_el_splu_original(self):
-        self.entorno(AGENTCAD_FASTLU='1', AGENTCAD_FASTLU_MIN='100'); fastlu.install(); K = viga(L=20)[3]; b = np.ones(K.shape[0])
+        self.entorno(CADWITNESS_FASTLU='1', CADWITNESS_FASTLU_MIN='100'); fastlu.install(); K = viga(L=20)[3]; b = np.ones(K.shape[0])
         with mock.patch.object(fastlu, 'splu_nd', side_effect=RuntimeError('x')): lu = spla.splu(K, permc_spec='COLAMD')
         self.assertLess(rel(lu.solve(b), BASE(K, permc_spec='COLAMD').solve(b)), 1e-12)
     def test_idempotente(self):
-        self.entorno(AGENTCAD_FASTLU='1'); fastlu.install(); f = spla.splu; fastlu.install(); self.assertIs(spla.splu, f)
+        self.entorno(CADWITNESS_FASTLU='1'); fastlu.install(); f = spla.splu; fastlu.install(); self.assertIs(spla.splu, f)
 
 @pesada
 class PorEncimaDelUmbral(unittest.TestCase):

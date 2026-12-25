@@ -1,4 +1,4 @@
-"""Casos de verificación del solver FEM voxel de agentcad (agentcad/fem3d.py) contra soluciones analíticas o publicadas.
+"""Casos de verificación del solver FEM voxel de cadwitness (cadwitness/fem3d.py) contra soluciones analíticas o publicadas.
 
 Etiqueta: «verificado numéricamente contra solución analítica». NO es una validación física con ensayos (no hay ninguno).
 Cada caso devuelve una lista de dicts, uno por resolución, con `n` = elementos a lo largo del canto/dimensión característica menor,
@@ -8,13 +8,13 @@ Material: PETG (E = 1900 MPa, nu = 0,38); unidades mm, N, MPa.
 from __future__ import annotations
 import math, os
 import numpy as np
-os.environ.setdefault('AGENTCAD_FASTLU', '1')
-from agentcad.fem3d import Voxel
-from agentcad import benchmarks as bm
+os.environ.setdefault('CADWITNESS_FASTLU', '1')
+from cadwitness.fem3d import Voxel
+from cadwitness import benchmarks as bm
 
 E, NU = bm.E_PETG, bm.NU_PETG
 G = E / (2 * (1 + NU))
-KAPPA = 5 / 6                       # factor de cortante de Timoshenko (el mismo que agentcad/benchmarks.py)
+KAPPA = 5 / 6                       # factor de cortante de Timoshenko (el mismo que cadwitness/benchmarks.py)
 T = 1e-9
 
 def _ids(v, mask): return np.nonzero(mask)[0]

@@ -1,14 +1,14 @@
-"""Perfilado de pipelines: el ejecutor registra por paso tiempo, CPU, memoria pico, caché y espera de cola en el diario; agentcad/perfil.py construye el informe
-(tabla por tiempo, cuellos de botella, % por bloque, caché) en JSON y Markdown pequeños y compara dos corridas; `agentcad perfilar` lo expone por CLI."""
+"""Perfilado de pipelines: el ejecutor registra por paso tiempo, CPU, memoria pico, caché y espera de cola en el diario; cadwitness/perfil.py construye el informe
+(tabla por tiempo, cuellos de botella, % por bloque, caché) en JSON y Markdown pequeños y compara dos corridas; `cadwitness perfilar` lo expone por CLI."""
 import contextlib, copy, io, json, os, tempfile, time, unittest
 from pathlib import Path
-from agentcad import bloques, cache, instr, perfil, pipeline as pl
+from cadwitness import bloques, cache, instr, perfil, pipeline as pl
 from tests.test_pipeline import Falso, pipe, Base
 from tests._marcas import pesada
 
 def paso(bloque, seg, pico=100.0, cache_=None, h='a' * 64, etapas=None, cpu=None, espera=0.0, estado='ok', top=None, **extra):
     p = dict(bloque=bloque, estado=estado, top=top or 'x', entradas={}, salidas={'ok': True}, segundos=seg + espera,
-             procedencia=dict(bloque_sha256='b' * 64, entradas_sha256=h, agentcad='0.4.0'),
+             procedencia=dict(bloque_sha256='b' * 64, entradas_sha256=h, cadwitness='0.4.0'),
              perfil=dict(seg=seg + espera, cpu_s=seg if cpu is None else cpu, cpu_hijos_s=0.0, rss_ini_mib=pico - 10, rss_pico_mib=pico, rss_fin_mib=pico - 5, sin_instrumentar_s=0.0, etapas=etapas or [], intentos=1,
                          **({'espera_cola_s': espera} if espera else {}), **extra))
     if cache_: p['cache'] = cache_
@@ -33,7 +33,7 @@ class Ejemplo(unittest.TestCase):
 class Informe(Ejemplo):
     def test_estructura_y_totales(self):
         p = perfil.construir(self.d)
-        self.assertEqual((p['esquema'], p['pipeline'], p['corrida'], p['estado']), ('agentcad.perfil/1', 'pp', '1', 'ok'))
+        self.assertEqual((p['esquema'], p['pipeline'], p['corrida'], p['estado']), ('cadwitness.perfil/1', 'pp', '1', 'ok'))
         self.assertAlmostEqual(p['total']['seg'], 10.0, places=3)                 # trabajo = pared menos espera de cola (2 + 6 + 1,5 + 0,5)
         self.assertAlmostEqual(p['total']['espera_cola_s'], 2.0, places=3); self.assertEqual(p['total']['rss_pico_mib'], 800.0); self.assertEqual(p['total']['pasos'], 4)
 
@@ -182,7 +182,7 @@ class EjecutorRegistraPerfil(Base):
 
     def test_toml_del_proyecto_desactiva(self):
         self.inyectar(Falso('fk_p')); instr.restablecer(); self.addCleanup(instr.restablecer)
-        (self.raiz / 'agentcad.toml').write_text('[instrumentacion]\nactiva = false\n')
+        (self.raiz / 'cadwitness.toml').write_text('[instrumentacion]\nactiva = false\n')
         d = self.ejecutor(pipe([{'id': 'p', 'bloque': 'fk_p'}])).correr(); self.assertNotIn('perfil', d['pasos']['p'])
 
     def test_cache_acierto_registra_segundos_ahorrados(self):
@@ -207,8 +207,8 @@ class EjecutorRegistraPerfil(Base):
         self.inyectar(Falso('fk_h', pesado=True, fn=lambda e, c: (time.sleep(0.02), {'ok': True})[1]))
         instr.restablecer(); self.addCleanup(instr.restablecer); instr.configurar(activa=True)
         lock = self.raiz / 'cola.lock'
-        with mock.patch.dict(os.environ, {'AGENTCAD_LOCK': str(lock), 'AGENTCAD_PROYECTO': str(self.raiz), 'AGENTCAD_PERMITIR_REAL': '1'}):
-            os.environ.pop('AGENTCAD_LOCK_HELD', None)
+        with mock.patch.dict(os.environ, {'CADWITNESS_LOCK': str(lock), 'CADWITNESS_PROYECTO': str(self.raiz), 'CADWITNESS_PERMITIR_REAL': '1'}):
+            os.environ.pop('CADWITNESS_LOCK_HELD', None)
             fd = os.open(lock, os.O_RDWR | os.O_CREAT); fcntl.flock(fd, fcntl.LOCK_EX)
             threading.Timer(0.25, lambda: (fcntl.flock(fd, fcntl.LOCK_UN), os.close(fd))).start()
             d = self.ejecutor(pipe([{'id': 'h', 'bloque': 'fk_h'}]), simulado=False).correr()
@@ -233,7 +233,7 @@ class EjecutorRegistraPerfil(Base):
 
 class Cli(unittest.TestCase):
     def run_cli(self, *a):
-        from agentcad.__main__ import main
+        from cadwitness.__main__ import main
         o, e = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(o), contextlib.redirect_stderr(e): rc = main(list(a))
         return rc, o.getvalue(), e.getvalue()
@@ -275,7 +275,7 @@ class EjemploInstrumentado(unittest.TestCase):
         from unittest import mock
         with tempfile.TemporaryDirectory() as t:
             ej = Path(t) / 'ej'; shutil.copytree(self.RUTA.parent.parent, ej, ignore=shutil.ignore_patterns('build', 'registro', 'trabajo', 'stl', 'stl_base'))
-            env = {'AGENTCAD_PROYECTO': str(ej), 'AGENTCAD_PERMITIR_REAL': '1', 'AGENTCAD_LOCK_HELD': '1', 'PATH': os.path.dirname(sys.executable) + os.pathsep + os.environ.get('PATH', '')}
+            env = {'CADWITNESS_PROYECTO': str(ej), 'CADWITNESS_PERMITIR_REAL': '1', 'CADWITNESS_LOCK_HELD': '1', 'PATH': os.path.dirname(sys.executable) + os.pathsep + os.environ.get('PATH', '')}
             with mock.patch.dict(os.environ, env):
                 d = pl.Ejecutor(json.loads(self.RUTA.read_text()), {'pieza': 'placa_soporte'}, 'e1', ej, simulado=False).correr()
             self.assertEqual(d['estado'], 'ok', d.get('fallo')); sal = d['pasos']['perfil']['salidas']; self.assertTrue(sal['ok'])

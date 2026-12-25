@@ -4,8 +4,8 @@ import collections, json, os, tempfile, unittest
 from pathlib import Path
 from unittest import mock
 from tests.bloques import contrato
-from agentcad import bloques, pipeline as pl
-from agentcad.bloques import exportar_copia
+from cadwitness import bloques, pipeline as pl
+from cadwitness.bloques import exportar_copia
 
 DU = collections.namedtuple('DU', 'total used free')
 CLAVES = {'ok', 'copiados', 'ya_estaban', 'verificados', 'tamano_mb', 'necesario_mb', 'libre_antes_mb', 'libre_despues_mb', 'destino', 'registro', 'conflictos', 'mensaje'}
@@ -30,8 +30,8 @@ class Real(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); self.r = Path(t.name).resolve()
         u = tempfile.TemporaryDirectory(); self.addCleanup(u.cleanup); self.usb = Path(u.name).resolve()     # simula el USB ya montado
-        (self.r / 'agentcad.toml').write_text('[proyecto]\nnombre = "prueba"\n')
-        env = mock.patch.dict(os.environ, {'AGENTCAD_PROYECTO': str(self.r), 'AGENTCAD_TRABAJO_DIR': str(self.r / 'trabajo'), 'AGENTCAD_LOCK_HELD': '1'})
+        (self.r / 'cadwitness.toml').write_text('[proyecto]\nnombre = "prueba"\n')
+        env = mock.patch.dict(os.environ, {'CADWITNESS_PROYECTO': str(self.r), 'CADWITNESS_TRABAJO_DIR': str(self.r / 'trabajo'), 'CADWITNESS_LOCK_HELD': '1'})
         env.start(); self.addCleanup(env.stop)
         self.ctx = dict(raiz=str(self.r))
 
@@ -106,10 +106,10 @@ class Real(unittest.TestCase):
         self.assertEqual(list(self.usb.iterdir()), [])
 
     def test_temporal_de_un_corte_anterior_se_reemplaza(self):
-        self.escribir('a.bin', b'bueno'); (self.usb / '.a.bin.agentcad-tmp').write_bytes(b'basura')
+        self.escribir('a.bin', b'bueno'); (self.usb / '.a.bin.cadwitness-tmp').write_bytes(b'basura')
         out = self.exportar(['a.bin'])
         self.assertTrue(out['ok'], out['mensaje']); self.assertEqual((self.usb / 'a.bin').read_bytes(), b'bueno')
-        self.assertFalse((self.usb / '.a.bin.agentcad-tmp').exists())
+        self.assertFalse((self.usb / '.a.bin.cadwitness-tmp').exists())
 
     # --- subcarpeta, conflictos y colisiones ----------------------------------------------------------------------------
     def test_subcarpeta_se_crea_y_deshacer_la_quita_si_queda_vacia(self):
@@ -188,7 +188,7 @@ class Real(unittest.TestCase):
 
     def test_destinos_permitidos_del_toml(self):
         self.escribir('a.bin', b'a'); otro = tempfile.TemporaryDirectory(); self.addCleanup(otro.cleanup)
-        (self.r / 'agentcad.toml').write_text(f'[exportar]\ndestinos_permitidos = [{json.dumps(str(self.usb))}]\n')
+        (self.r / 'cadwitness.toml').write_text(f'[exportar]\ndestinos_permitidos = [{json.dumps(str(self.usb))}]\n')
         with self.assertRaisesRegex(ValueError, 'destinos_permitidos'): self.exportar(['a.bin'], destino=otro.name)
         self.assertTrue(self.exportar(['a.bin'])['ok'])
 
@@ -265,12 +265,12 @@ class RegistroManipulado(unittest.TestCase):
         import json, os, tempfile
         from pathlib import Path
         from unittest import mock
-        from agentcad import pipeline as pl
-        from agentcad.bloques import exportar_copia as ex
+        from cadwitness import pipeline as pl
+        from cadwitness.bloques import exportar_copia as ex
         with tempfile.TemporaryDirectory() as t:
             t = Path(t).resolve(); (t / 'o').mkdir(); (t / 'o' / 'a.txt').write_text('x'); (t / 'usb').mkdir(); (t / 'ajeno.txt').write_text('no tocar')
             ctx = dict(raiz=str(t / 'o')); e = dict(archivos=['a.txt'], destino=str(t / 'usb'))
-            with mock.patch.dict(os.environ, {'AGENTCAD_PROYECTO': str(t / 'o'), 'AGENTCAD_TRABAJO_DIR': str(t / 'o' / 'trabajo'), 'AGENTCAD_RAICES_EXTRA': str(t)}):
+            with mock.patch.dict(os.environ, {'CADWITNESS_PROYECTO': str(t / 'o'), 'CADWITNESS_TRABAJO_DIR': str(t / 'o' / 'trabajo'), 'CADWITNESS_RAICES_EXTRA': str(t)}):
                 r = pl.ejecutar_bloque('exportar_copia', e, ctx); self.assertTrue(r['ok'], r['mensaje'])
                 reg = Path(ctx['raiz']) / r['registro']; d = json.loads(reg.read_text()); d['archivos'].append(dict(ruta_relativa_al_destino='../ajeno.txt', sha256=ex._sha(t / 'ajeno.txt'), bytes=8)); reg.write_text(json.dumps(d))
                 ex.deshacer(e, ctx)

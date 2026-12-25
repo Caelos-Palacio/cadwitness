@@ -2,6 +2,12 @@
 
 Identifiers, field names and messages quoted below are in Spanish (the project's API language); glosses in parentheses.
 
+## 0.4.1: renamed to CADwitness
+
+- **Breaking:** the project, package, CLI and MCP server are now `cadwitness` (`cadwitness`, `cadwitness-mcp`). They were called `agentcad`, a name several other projects also use.
+- To migrate: rename `agentcad.toml` to `cadwitness.toml` and change the `AGENTCAD_*` environment variables to `CADWITNESS_*`. There are no aliases for the old names. Behavior is unchanged.
+- Entries below keep the old name.
+
 ## 0.4.0 — CI and documentation fixes (PR #1)
 
 - Fix: `python -m agentcad.demo_agente` raised a `SyntaxError` (duplicate `env=` keyword). Added `tests/test_modulos.py`, which imports every module so this class of error is caught.

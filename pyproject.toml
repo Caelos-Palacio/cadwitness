@@ -3,8 +3,8 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agentcad"
-version = "0.4.0"
+name = "cadwitness"
+version = "0.4.1"
 description = "Deterministic, composable tools that let AI agents analyze, test and optimize 3D designs (OpenSCAD/STL) against specifications. Digital results are never labelled as physical."
 readme = "README.md"
 license = { text = "MIT" }
@@ -31,14 +31,14 @@ dependencies = [
 ]
 
 [project.urls]
-Repository = "https://github.com/Caelos-Palacio/agentcad"
+Repository = "https://github.com/Caelos-Palacio/cadwitness"
 
 [project.scripts]
-agentcad = "agentcad.__main__:main"
-agentcad-mcp = "agentcad.server:main"
+cadwitness = "cadwitness.__main__:main"
+cadwitness-mcp = "cadwitness.server:main"
 
 [tool.setuptools.packages.find]
-include = ["agentcad*"]
+include = ["cadwitness*"]
 
 [tool.setuptools.package-data]
-agentcad = ["*.json", "pipelines/*.json"]
+cadwitness = ["*.json", "pipelines/*.json"]

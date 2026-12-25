@@ -1,9 +1,9 @@
-"""Pruebas de la instrumentación genérica (agentcad/instr.py): tiempo de pared y CPU, memoria pico (muestreo, básica, tracemalloc), etapas anidadas
-con tiempo exclusivo, hilos, procesos hijos (sumidero JSONL), desactivación por entorno y por agentcad.toml, y que instrumentar no cambia resultados."""
+"""Pruebas de la instrumentación genérica (cadwitness/instr.py): tiempo de pared y CPU, memoria pico (muestreo, básica, tracemalloc), etapas anidadas
+con tiempo exclusivo, hilos, procesos hijos (sumidero JSONL), desactivación por entorno y por cadwitness.toml, y que instrumentar no cambia resultados."""
 import json, os, subprocess, sys, tempfile, threading, time, unittest
 from pathlib import Path
 import numpy as np
-from agentcad import instr
+from cadwitness import instr
 from tests._marcas import pesada
 
 REPO = Path(__file__).resolve().parent.parent
@@ -11,7 +11,7 @@ REPO = Path(__file__).resolve().parent.parent
 class Base(unittest.TestCase):
     def setUp(self):
         instr.restablecer(); self.addCleanup(instr.restablecer)
-        self._env = {k: os.environ.pop(k) for k in list(os.environ) if k.startswith('AGENTCAD_INSTR')}
+        self._env = {k: os.environ.pop(k) for k in list(os.environ) if k.startswith('CADWITNESS_INSTR')}
         self.addCleanup(lambda: (os.environ.update(self._env)))
         instr.configurar(activa=True, memoria='muestreo', intervalo_ms=10)
 
@@ -142,15 +142,15 @@ class Activacion(Base):
 
     def test_variable_de_entorno_manda_sobre_el_toml(self):
         with tempfile.TemporaryDirectory() as t:
-            (Path(t) / 'agentcad.toml').write_text('[instrumentacion]\nactiva = true\n')
-            instr.restablecer(); os.environ['AGENTCAD_INSTR'] = '0'; instr.cargar_config(t); self.assertFalse(instr.activa())
-            instr.restablecer(); os.environ['AGENTCAD_INSTR'] = '1'; (Path(t) / 'agentcad.toml').write_text('[instrumentacion]\nactiva = false\n'); instr.cargar_config(t); self.assertTrue(instr.activa())
-            os.environ.pop('AGENTCAD_INSTR')
+            (Path(t) / 'cadwitness.toml').write_text('[instrumentacion]\nactiva = true\n')
+            instr.restablecer(); os.environ['CADWITNESS_INSTR'] = '0'; instr.cargar_config(t); self.assertFalse(instr.activa())
+            instr.restablecer(); os.environ['CADWITNESS_INSTR'] = '1'; (Path(t) / 'cadwitness.toml').write_text('[instrumentacion]\nactiva = false\n'); instr.cargar_config(t); self.assertTrue(instr.activa())
+            os.environ.pop('CADWITNESS_INSTR')
 
     def test_toml_desactiva_y_configura_memoria(self):
         with tempfile.TemporaryDirectory() as t:
-            (Path(t) / 'agentcad.toml').write_text('[instrumentacion]\nactiva = false\n'); instr.restablecer(); instr.cargar_config(t); self.assertFalse(instr.activa())
-            (Path(t) / 'agentcad.toml').write_text('[instrumentacion]\nmemoria = "basica"\nintervalo_ms = 20\n'); instr.restablecer(); instr.cargar_config(t)
+            (Path(t) / 'cadwitness.toml').write_text('[instrumentacion]\nactiva = false\n'); instr.restablecer(); instr.cargar_config(t); self.assertFalse(instr.activa())
+            (Path(t) / 'cadwitness.toml').write_text('[instrumentacion]\nmemoria = "basica"\nintervalo_ms = 20\n'); instr.restablecer(); instr.cargar_config(t)
             self.assertTrue(instr.activa()); self.assertEqual(instr.modo_memoria(), 'basica')
 
     def test_defecto_activa_con_muestreo(self):
@@ -159,12 +159,12 @@ class Activacion(Base):
 
     def test_configurar_manda_sobre_cargar_config(self):
         with tempfile.TemporaryDirectory() as t:
-            (Path(t) / 'agentcad.toml').write_text('[instrumentacion]\nactiva = false\n')
+            (Path(t) / 'cadwitness.toml').write_text('[instrumentacion]\nactiva = false\n')
             instr.configurar(activa=True); instr.cargar_config(t); self.assertTrue(instr.activa())
 
     def test_toml_mal_formado_no_rompe(self):
         with tempfile.TemporaryDirectory() as t:
-            (Path(t) / 'agentcad.toml').write_text('[instrumentacion\n'); instr.restablecer(); instr.cargar_config(t); self.assertTrue(instr.activa())
+            (Path(t) / 'cadwitness.toml').write_text('[instrumentacion\n'); instr.restablecer(); instr.cargar_config(t); self.assertTrue(instr.activa())
 
 class Medida(Base):
     def test_medir_paso_agrega_etapas_y_cpu_de_hijos(self):
@@ -189,13 +189,13 @@ class Medida(Base):
         self.assertIsNone(m.perfil)
 
     def test_recoge_etapas_de_procesos_hijos(self):
-        codigo = ("import sys; sys.path.insert(0, %r)\nfrom agentcad import instr\n"
+        codigo = ("import sys; sys.path.insert(0, %r)\nfrom cadwitness import instr\n"
                   "with instr.etapa('en_hijo', n_dof=5):\n    import time; time.sleep(0.05)\n" % str(REPO))
         with instr.medir_paso() as m:
-            subprocess.run([sys.executable, '-c', codigo], check=True, env=dict(os.environ, AGENTCAD_INSTR='1'))
+            subprocess.run([sys.executable, '-c', codigo], check=True, env=dict(os.environ, CADWITNESS_INSTR='1'))
         nombres = {e['etapa']: e for e in m.perfil['etapas']}
         self.assertIn('en_hijo', nombres); self.assertTrue(nombres['en_hijo']['hijos']); self.assertGreaterEqual(nombres['en_hijo']['seg'], 0.05)
-        self.assertNotIn('AGENTCAD_INSTR_SALIDA', os.environ)                      # el entorno queda restaurado
+        self.assertNotIn('CADWITNESS_INSTR_SALIDA', os.environ)                      # el entorno queda restaurado
         self.assertFalse(any(r.get('pid') != os.getpid() for r in instr.registros()))       # el padre no mezcla los registros del hijo en su buffer
 
     def test_el_padre_no_duplica_sus_propios_registros_en_el_sumidero(self):
@@ -223,7 +223,7 @@ class NoCambiaResultados(unittest.TestCase):
     CODE = r'''
 import sys, json, numpy as np
 sys.path.insert(0, %r)
-from agentcad.fem3d import Voxel, voxelize_tris
+from cadwitness.fem3d import Voxel, voxelize_tris
 occ = np.ones((30, 6, 6), bool); occ[10:14, 2:4, :] = False
 v = Voxel(occ, 1.0, (0, 0, 0), E=1000.0, nu=0.3)
 fixed = np.concatenate([3*v.nodes_where(lambda p: p[:, 0] < 1e-9)+d for d in range(3)])
@@ -231,16 +231,16 @@ tip = v.nodes_where(lambda p: p[:, 0] > 30-1e-9); F = np.zeros(3*v.nn); F[3*tip+
 u = v.solve(F, fixed); vm = v.vonmises(v.stress(u))
 tris = np.array([[[0, 0, 0], [4, 0, 0], [0, 4, 0]], [[0, 0, 0], [0, 4, 0], [0, 0, 4]]], float)
 occ2 = voxelize_tris(tris, 1.0, np.zeros(3), (5, 5, 5))
-from agentcad import instr
+from cadwitness import instr
 print(json.dumps(dict(u=u.tolist(), vm=vm.tolist(), occ=occ2.astype(int).ravel().tolist(), ne=int(v.ne), etapas=sorted({r['etapa'] for r in instr.registros() if r['tipo'] == 'etapa'}))))
 ''' % str(REPO)
     def run_(self, **env):
-        e = {k: v for k, v in os.environ.items() if not k.startswith('AGENTCAD_INSTR')}; e.update(env)
+        e = {k: v for k, v in os.environ.items() if not k.startswith('CADWITNESS_INSTR')}; e.update(env)
         with tempfile.TemporaryDirectory() as cwd:
             r = subprocess.run([sys.executable, '-c', self.CODE], capture_output=True, text=True, env=e, cwd=cwd, timeout=300)
         self.assertEqual(r.returncode, 0, r.stderr[-800:]); return json.loads(r.stdout.strip().splitlines()[-1])
     def test_resultados_identicos_y_etapas_fem_presentes(self):
-        a = self.run_(AGENTCAD_INSTR='0'); b = self.run_(AGENTCAD_INSTR='1')
+        a = self.run_(CADWITNESS_INSTR='0'); b = self.run_(CADWITNESS_INSTR='1')
         etapas_b = b.pop('etapas'); self.assertEqual(a.pop('etapas'), [])
         self.assertEqual(a, b)
         for f in ('fem_nodos', 'fem_ensamblado', 'fem_factorizacion', 'fem_resolucion', 'fem_tensiones', 'voxelizar_triangulos'): self.assertIn(f, etapas_b)

@@ -1,6 +1,6 @@
 """Unidades tipadas (mm, g, MPa...) en los esquemas de bloques y parámetros de pipelines; comprobación de compatibilidad en el dry-run."""
 import unittest
-from agentcad import bloques, pipeline as pl, unidades
+from cadwitness import bloques, pipeline as pl, unidades
 
 class Tabla(unittest.TestCase):
     def test_familias(self):
@@ -26,7 +26,7 @@ class Manifiestos(unittest.TestCase):
     def test_unidad_en_campo_no_numerico_invalida(self):
         m = dict(bloques.cargar()['puerta_masa'].MANIFIESTO); m['entradas'] = {'x': {'type': 'string', 'unidad': 'mm'}}
         self.assertTrue(any('unidad' in e for e in bloques.validar_manifiesto(m)))
-    def test_bloques_de_agentcad_declaran_unidades(self):
+    def test_bloques_de_cadwitness_declaran_unidades(self):
         B = bloques.cargar()
         self.assertEqual(B['puerta_pared_min'].MANIFIESTO['entradas']['umbral_mm']['unidad'], 'mm')
         self.assertEqual(B['puerta_pared_min'].MANIFIESTO['salidas']['pared_min_mm']['unidad'], 'mm')
@@ -35,7 +35,7 @@ class Manifiestos(unittest.TestCase):
         self.assertEqual(B['build'].MANIFIESTO['salidas']['masa_g']['unidad'], 'g')
     def test_catalogo_muestra_unidades(self): self.assertIn('[mm]', bloques.catalogo())
 
-def _pipe(parametros, pasos): return dict(esquema='agentcad.pipeline/1', nombre='unid', descripcion='x', parametros=parametros, pasos=pasos)
+def _pipe(parametros, pasos): return dict(esquema='cadwitness.pipeline/1', nombre='unid', descripcion='x', parametros=parametros, pasos=pasos)
 
 class DryRun(unittest.TestCase):
     def errs(self, parametros, pasos, params=None): return pl.validar(_pipe(parametros, pasos), params)

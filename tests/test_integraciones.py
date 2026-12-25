@@ -3,7 +3,7 @@ Verifican la lógica del adaptador (entradas, salida JSON, fallo por puerta en r
 import importlib.util, json, os, sys, tempfile, types, unittest
 from pathlib import Path
 from types import SimpleNamespace
-from agentcad import sim_fixture
+from cadwitness import sim_fixture
 from tests import EJEMPLO
 
 INT = Path(__file__).resolve().parents[1] / 'integraciones'
@@ -13,9 +13,9 @@ def cargar(nombre, ruta):
     spec = importlib.util.spec_from_file_location(nombre, INT / ruta); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
 
 comun = cargar('comun', 'comun.py'); sys.modules['comun'] = comun      # los adaptadores hacen `import comun`: la misma clase PuertaEnRojo
-snk = cargar('agentcad_snakemake', 'snakemake/agentcad_snakemake.py')
-lg = cargar('agentcad_langgraph', 'langgraph/agentcad_langgraph.py')
-af = cargar('agentcad_airflow', 'airflow/agentcad_airflow.py')
+snk = cargar('cadwitness_snakemake', 'snakemake/cadwitness_snakemake.py')
+lg = cargar('cadwitness_langgraph', 'langgraph/cadwitness_langgraph.py')
+af = cargar('cadwitness_airflow', 'airflow/cadwitness_airflow.py')
 
 class Comun(unittest.TestCase):
     def test_bloque_en_verde_devuelve_salidas(self):
@@ -49,11 +49,11 @@ class Snakemake(unittest.TestCase):
         info = sim_fixture.crear(Path(self.t.name) / 'p'); p = dict(etiqueta='v2', etiqueta_anterior='v1', config='config.json', base_g=info['base_g'])
         d = snk.regla_pipeline(self.out, 'integrar_variante', p, 'sk', info['raiz'], simulado=True); self.assertEqual(json.loads(self.out.read_text())['estado'], 'ok')
     def test_el_snakefile_de_ejemplo_apunta_a_bloques_y_funciones_reales(self):
-        from agentcad import bloques
+        from cadwitness import bloques
         txt = (INT / 'snakemake' / 'Snakefile').read_text(); B = bloques.cargar()
         for linea in [l.strip() for l in txt.splitlines() if l.strip().startswith('run:')]:
-            self.assertIn('agentcad_snakemake.regla_bloque', linea)
-            ns = dict(agentcad_snakemake=snk, output=[str(self.out)], wildcards=SimpleNamespace(pieza='placa_soporte')); exec(linea[len('run:'):].strip(), ns)      # ejecuta la línea `run:` con dobles de output/wildcards
+            self.assertIn('cadwitness_snakemake.regla_bloque', linea)
+            ns = dict(cadwitness_snakemake=snk, output=[str(self.out)], wildcards=SimpleNamespace(pieza='placa_soporte')); exec(linea[len('run:'):].strip(), ns)      # ejecuta la línea `run:` con dobles de output/wildcards
             self.assertTrue(self.out.is_file()); self.out.unlink()
         for b in ('puerta_pared_min', 'puerta_interferencia'): self.assertIn(b, B)
 
@@ -67,7 +67,7 @@ class Grafo:
 class LangGraph(unittest.TestCase):
     def test_nodo_actualiza_el_estado(self):
         nodo = lg.nodo_bloque('puerta_pared_min', {'pieza': ('estado', 'pieza')}); r = nodo({'pieza': 'placa_soporte'})
-        self.assertTrue(r['resultados']['puerta_pared_min']['ok']); self.assertEqual(r['rojas'], []); self.assertEqual(nodo.__name__, 'agentcad_puerta_pared_min')
+        self.assertTrue(r['resultados']['puerta_pared_min']['ok']); self.assertEqual(r['rojas'], []); self.assertEqual(nodo.__name__, 'cadwitness_puerta_pared_min')
     def test_nodo_en_rojo_no_lanza_registra_roja(self):
         r = lg.nodo_bloque('puerta_pared_min', {'pieza': 'placa_soporte', 'umbral_mm': lambda e: 50.0})({}); self.assertEqual(r['rojas'], ['puerta_pared_min'])
     def test_arista_condicional(self):
